@@ -1,0 +1,19 @@
+.auth-actions{display:flex;align-items:center;gap:8px}.theme-button{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:11px;background:#fff;color:#45465a;font-size:1rem;cursor:pointer}.theme-button:hover{background:#f0efff;border-color:#d9d5ff}
+body[data-theme="dark"]{color-scheme:dark;--ink:#ececf4;--muted:#a1a4b7;--line:#303342;--purple:#958bff;--bs-body-color:#ececf4;--bs-body-bg:#171923;--bs-secondary-color:#a1a4b7;background:#171923;color:#ececf4}
+body[data-theme="dark"] .auth-wrap{background:radial-gradient(circle at 10% 10%,#282642 0,transparent 38%),#171923}
+body[data-theme="dark"] .auth-card,body[data-theme="dark"] .summary-card,body[data-theme="dark"] .item-card,body[data-theme="dark"] .empty-state,body[data-theme="dark"] .modal-content{background:#222531;color:#ececf4;border-color:#343746}
+body[data-theme="dark"] .topbar{background:#171923ed}
+body[data-theme="dark"] .bottom-nav{background:#20232fee;border-color:#343746}
+body[data-theme="dark"] .nav-button{color:#a1a4b7}body[data-theme="dark"] .nav-button.active{color:#b8b0ff;background:#302e4b}
+body[data-theme="dark"] .form-control,body[data-theme="dark"] .form-select{background-color:#191c26;color:#ececf4;border-color:#414555}
+body[data-theme="dark"] .form-control::placeholder{color:#82869b}
+body[data-theme="dark"] .form-control:focus,body[data-theme="dark"] .form-select:focus{background-color:#191c26;color:#ececf4}
+body[data-theme="dark"] .item-glyph{background:#293d39;color:#8de0bc}
+body[data-theme="dark"] .summary-icon{background:#34314f;color:#b8b0ff}
+body[data-theme="dark"] .icon-btn,body[data-theme="dark"] .theme-button,body[data-theme="dark"] .install-button{background:#2b2e3b;border-color:#414555;color:#ececf4}
+body[data-theme="dark"] .btn-outline-secondary{--bs-btn-color:#c4c6d2;--bs-btn-border-color:#515567;--bs-btn-hover-bg:#343746;--bs-btn-hover-color:#fff}
+body[data-theme="dark"] .btn-light{--bs-btn-bg:#303342;--bs-btn-color:#ececf4;--bs-btn-border-color:#414555;--bs-btn-hover-bg:#3b3f50;--bs-btn-hover-color:#fff}
+body[data-theme="dark"] .modal-header,body[data-theme="dark"] .modal-footer{border-color:#363948}
+body[data-theme="dark"] .btn-close{filter:invert(1) grayscale(1)}
+body[data-theme="dark"] .text-secondary{color:#a1a4b7!important}body[data-theme="dark"] .text-primary{color:#aaa2ff!important}
+body[data-theme="dark"] .error-box{background:#43282d;color:#ffb7c0}
