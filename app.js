@@ -1,4 +1,5 @@
 const app = document.querySelector('#app');
+const API_BASE = import.meta.env.DEV ? '' : 'https://project-flow-api-qwgx.onrender.com';
 const state = { token: localStorage.getItem('pfm-token') || '', email: localStorage.getItem('pfm-email') || '', page: 'home', projects: [], tasks: [], groups: [], categories: [], authMode: 'login', installPrompt: null };
 const meta = {
   projects: { label: 'Projet', plural: 'Projets', icon: '◈', path: '/projects', fields: ['id','name','description','categoryId'] },
@@ -16,8 +17,8 @@ function toast(message, bad = false) {
 async function request(path, options = {}) {
   const headers = { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}), ...(state.token ? { Authorization: `Bearer ${state.token}` } : {}), ...options.headers };
   let response;
-  try { response = await fetch(`/api/v1${path}`, { ...options, headers }); }
-  catch { throw new Error('Impossible de joindre l’API. Vérifiez qu’elle tourne sur le port 8080 et que Vite est lancé sur cet ordinateur.'); }
+  try { response = await fetch(`${API_BASE}/api/v1${path}`, { ...options, headers }); }
+  catch { throw new Error(`Impossible de joindre l’API à ${API_BASE || 'localhost:8080'}. Vérifiez le réseau et l’autorisation CORS du backend pour https://projectflow.doasp.net.`); }
   if (!response.ok) {
     let detail = ''; try { const body = await response.json(); detail = body.detail || body.message || body.error || ''; } catch {}
     if (response.status === 401) { state.token = ''; localStorage.removeItem('pfm-token'); }
