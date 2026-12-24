@@ -799,11 +799,6 @@ function renderShell(error = '') {
       key: 'categories',
       icon: '◇',
       label: 'Categories'
-    },
-    {
-      key: 'groups',
-      icon: '◎',
-      label: 'Group'
     }
   ];
 
