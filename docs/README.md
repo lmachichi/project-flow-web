@@ -8,6 +8,7 @@ export DB_PASSWORD='eL-2X!8a=7iW'
 export JSON_IMPORT_ENABLED=false
 ./mvnw spring-boot:run
 ````
+ttttt
 
 # Connect Accounts
 ``{
