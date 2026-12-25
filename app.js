@@ -7,38 +7,24 @@ const API_BASE = import.meta.env.DEV
 const state = {
     token: localStorage.getItem('pfm-token') || '',
     email: localStorage.getItem('pfm-email') || '',
-
     page: 'home',
-
-    // Page de détails sélectionnée
-    detail: null,
-
-    // Historique des pages de détails
-    detailHistory: [],
-
     selectedProject: '',
     selectedCategory: '',
     selectedGroup: '',
-
     projects: [],
     tasks: [],
     groups: [],
     categories: [],
-
     authMode: 'login',
     installPrompt: null,
-
-    theme:
-        localStorage.getItem('pfm-theme') || 'light'
+    theme: localStorage.getItem('pfm-theme') || 'light'
 };
 
-
-// ==========================================
+// ========================================
 // THEME
-// ==========================================
+// ========================================
 
 function applyTheme() {
-
     document.body.dataset.theme = state.theme;
 
     document
@@ -51,13 +37,8 @@ function applyTheme() {
         );
 }
 
-
 function bindThemeButton() {
-
-    const button = document.querySelector(
-        '[data-theme-toggle]'
-    );
-
+    const button = document.querySelector('[data-theme-toggle]');
     if (!button) return;
 
     button.textContent =
@@ -70,11 +51,9 @@ function bindThemeButton() {
             : 'Activer le thème sombre'
     );
 
-    button.title =
-        button.getAttribute('aria-label');
+    button.title = button.getAttribute('aria-label');
 
     button.onclick = () => {
-
         state.theme =
             state.theme === 'dark'
                 ? 'light'
@@ -86,20 +65,17 @@ function bindThemeButton() {
         );
 
         applyTheme();
-
         bindThemeButton();
     };
 }
 
 applyTheme();
 
-
-// ==========================================
-// CONFIGURATION DES ELEMENTS
-// ==========================================
+// ========================================
+// CONFIGURATION DES ENTITES
+// ========================================
 
 const meta = {
-
     projects: {
         label: 'Projet',
         plural: 'Projets',
@@ -152,13 +128,11 @@ const meta = {
     }
 };
 
-
-// ==========================================
+// ========================================
 // FONCTIONS UTILITAIRES
-// ==========================================
+// ========================================
 
 const esc = value =>
-
     String(value ?? '').replace(
         /[&<>"']/g,
         ch => ({
@@ -170,9 +144,7 @@ const esc = value =>
         }[ch])
     );
 
-
 const asList = value =>
-
     Array.isArray(value)
         ? value
         : (
@@ -181,68 +153,52 @@ const asList = value =>
             []
         );
 
-
 function sameId(a, b) {
-
     return String(a) === String(b);
 }
 
-
-function plural(count, singular, pluralWord) {
-
-    return count > 1
-        ? pluralWord
-        : singular;
+function nextId(kind) {
+    return Math.max(
+        0,
+        ...state[kind].map(
+            item => Number(item.id) || 0
+        )
+    ) + 1;
 }
 
-
-// ==========================================
+// ========================================
 // NOTIFICATIONS
-// ==========================================
+// ========================================
 
 function toast(message, bad = false) {
-
     const el = document.createElement('div');
 
     el.className = `
-        toast align-items-center border-0
-        ${
-        bad
-            ? 'text-bg-danger'
-            : 'text-bg-dark'
-    }
-    `;
+    toast align-items-center border-0
+    ${bad ? 'text-bg-danger' : 'text-bg-dark'}
+  `;
 
     el.role = 'status';
 
     el.innerHTML = `
+    <div class="d-flex">
+      <div class="toast-body">
+        ${esc(message)}
+      </div>
 
-        <div class="d-flex">
-
-            <div class="toast-body">
-
-                ${esc(message)}
-
-            </div>
-
-            <button
-                type="button"
-                class="btn-close btn-close-white
-                       me-2 m-auto"
-                data-bs-dismiss="toast"
-                aria-label="Fermer">
-
-            </button>
-
-        </div>
-    `;
+      <button
+        type="button"
+        class="btn-close btn-close-white me-2 m-auto"
+        data-bs-dismiss="toast"
+        aria-label="Fermer">
+      </button>
+    </div>
+  `;
 
     document.querySelector('#toast-area').append(el);
 
     const instance = new bootstrap.Toast(el, {
-
         delay: 3500
-
     });
 
     instance.show();
@@ -253,27 +209,21 @@ function toast(message, bad = false) {
     );
 }
 
-
-// ==========================================
-// REQUETES API
-// ==========================================
+// ========================================
+// COMMUNICATION AVEC L'API
+// ========================================
 
 async function request(path, options = {}) {
-
     const headers = {
-
         Accept: 'application/json',
 
         ...(options.body
-            ? {
-                'Content-Type': 'application/json'
-            }
+            ? { 'Content-Type': 'application/json' }
             : {}),
 
         ...(state.token
             ? {
-                Authorization:
-                    `Bearer ${state.token}`
+                Authorization: `Bearer ${state.token}`
             }
             : {}),
 
@@ -283,7 +233,6 @@ async function request(path, options = {}) {
     let response;
 
     try {
-
         response = await fetch(
             `${API_BASE}/api/v1${path}`,
             {
@@ -291,23 +240,18 @@ async function request(path, options = {}) {
                 headers
             }
         );
-
     } catch {
-
         throw new Error(
-            `Impossible de joindre l’API à ${
+            `Impossible de joindre l'API à ${
                 API_BASE || 'localhost:8080'
-            }. Vérifiez le réseau et l’autorisation CORS du backend pour https://projectflow.doasp.net.`
+            }. Vérifiez le réseau et le CORS du backend.`
         );
     }
 
-
     if (!response.ok) {
-
         let detail = '';
 
         try {
-
             const body = await response.json();
 
             detail =
@@ -315,256 +259,194 @@ async function request(path, options = {}) {
                 body.message ||
                 body.error ||
                 '';
-
         } catch {}
 
-
         if (response.status === 401) {
-
             state.token = '';
-
             localStorage.removeItem('pfm-token');
         }
-
 
         throw new Error(
             detail
                 ? `HTTP ${response.status} — ${detail}`
-                : `Réponse de l’API : HTTP ${response.status}.`
+                : `Réponse de l'API : HTTP ${response.status}.`
         );
     }
 
-
-    if (response.status === 204) return null;
+    if (response.status === 204) {
+        return null;
+    }
 
     return response.json();
 }
 
-
-// ==========================================
+// ========================================
 // PAGE AUTHENTIFICATION
-// ==========================================
+// ========================================
 
 function authView() {
-
     const registering =
         state.authMode === 'register';
 
-
     app.innerHTML = `
+    <main class="auth-wrap">
 
-        <main class="auth-wrap">
+      <section class="card auth-card">
 
-            <section class="card auth-card">
+        <div class="d-flex justify-content-between align-items-center">
 
-                <div
-                    class="d-flex justify-content-between
-                           align-items-center">
+          <div class="brand">
+            <span class="brand-mark">P</span>
+            <span>Project Flow</span>
+          </div>
 
-                    <div class="brand">
+          <div class="auth-actions">
 
-                        <span class="brand-mark">
+            <button
+              class="theme-button"
+              data-theme-toggle>
+            </button>
 
-                            P
+            <button
+              id="install-app"
+              class="install-button">
+              Installer
+            </button>
 
-                        </span>
+          </div>
 
-                        <span>
+        </div>
 
-                            Project Flow
-
-                        </span>
-
-                    </div>
-
-
-                    <div class="auth-actions">
-
-                        <button
-                            class="theme-button"
-                            data-theme-toggle>
-
-                        </button>
-
-                        <button
-                            id="install-app"
-                            class="install-button">
-
-                            Installer
-
-                        </button>
-
-                    </div>
-
-                </div>
-
-
-                <h1 class="auth-title">
-
-                    ${
+        <h1 class="auth-title">
+          ${
         registering
             ? 'Créer mon compte'
             : 'Bon retour'
     }
+          <span class="text-primary">.</span>
+        </h1>
 
-                    <span class="text-primary">
-
-                        .
-
-                    </span>
-
-                </h1>
-
-
-                <p class="auth-desc">
-
-                    ${
+        <p class="auth-desc">
+          ${
         registering
             ? 'Rejoignez votre espace de travail.'
             : 'Retrouvez vos projets et vos tâches.'
     }
+        </p>
 
-                </p>
+        <div
+          id="auth-error"
+          class="error-box mb-3 d-none"
+          role="alert">
+        </div>
 
+        <form
+          id="auth-form"
+          class="d-grid gap-3">
 
-                <div
-                    id="auth-error"
-                    class="error-box mb-3 d-none"
-                    role="alert">
+          <div>
 
-                </div>
+            <label
+              class="form-label"
+              for="auth-email">
+              Adresse e-mail
+            </label>
 
+            <input
+              class="form-control"
+              id="auth-email"
+              type="email"
+              autocomplete="email"
+              required
+              placeholder="vous@exemple.com">
 
-                <form
-                    id="auth-form"
-                    class="d-grid gap-3">
+          </div>
 
-                    <div>
+          <div>
 
-                        <label
-                            class="form-label"
-                            for="auth-email">
+            <label
+              class="form-label"
+              for="auth-password">
+              Mot de passe
+            </label>
 
-                            Adresse e-mail
-
-                        </label>
-
-                        <input
-                            class="form-control"
-                            id="auth-email"
-                            type="email"
-                            autocomplete="email"
-                            required
-                            placeholder="vous@exemple.com">
-
-                    </div>
-
-
-                    <div>
-
-                        <label
-                            class="form-label"
-                            for="auth-password">
-
-                            Mot de passe
-
-                        </label>
-
-                        <input
-                            class="form-control"
-                            id="auth-password"
-                            type="password"
-                            autocomplete="${
+            <input
+              class="form-control"
+              id="auth-password"
+              type="password"
+              autocomplete="${
         registering
             ? 'new-password'
             : 'current-password'
     }"
-                            required
-                            minlength="${
-        registering ? '12' : '1'
-    }"
-                            placeholder="${
+              required
+              minlength="${registering ? '12' : '1'}"
+              placeholder="${
         registering
             ? '12 caractères minimum'
             : 'Votre mot de passe'
     }">
 
-                    </div>
+          </div>
 
+          <button
+            class="btn btn-primary"
+            type="submit">
 
-                    <button
-                        class="btn btn-primary"
-                        type="submit">
-
-                        ${
+            ${
         registering
             ? 'Créer mon compte'
             : 'Se connecter'
     }
 
-                    </button>
+          </button>
 
-                </form>
+        </form>
 
+        <div class="auth-switch">
 
-                <div class="auth-switch">
-
-                    ${
+          ${
         registering
             ? 'Vous avez déjà un compte ?'
             : 'Pas encore de compte ?'
     }
 
-                    <button
-                        class="btn btn-link p-0
-                               text-decoration-none"
-                        id="auth-toggle">
+          <button
+            class="btn btn-link p-0 text-decoration-none"
+            id="auth-toggle">
 
-                        ${
+            ${
         registering
             ? 'Se connecter'
             : 'Créer un compte'
     }
 
-                    </button>
+          </button>
 
-                </div>
+        </div>
 
+        <p class="small text-secondary text-center mt-4 mb-0">
+          Connexion sécurisée à Project Flow API
+        </p>
 
-                <p
-                    class="small text-secondary
-                           text-center mt-4 mb-0">
+      </section>
 
-                    Connexion sécurisée à Project Flow API
-
-                </p>
-
-            </section>
-
-        </main>
-    `;
-
+    </main>
+  `;
 
     bindThemeButton();
-
     bindInstallButton();
 
-
     document.querySelector('#auth-toggle').onclick = () => {
-
         state.authMode =
             registering ? 'login' : 'register';
 
         authView();
     };
 
-
     document.querySelector('#auth-form').onsubmit =
-
         async event => {
-
             event.preventDefault();
-
 
             const button =
                 event.currentTarget.querySelector(
@@ -574,55 +456,32 @@ function authView() {
             button.disabled = true;
 
             button.innerHTML = `
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Connexion…
+      `;
 
-                <span
-                    class="spinner-border
-                           spinner-border-sm me-2">
+            const email =
+                document.querySelector('#auth-email')
+                    .value.trim();
 
-                </span>
-
-                Connexion…
-
-            `;
-
-
-            const email = document
-                .querySelector('#auth-email')
-                .value.trim();
-
-
-            const password = document
-                .querySelector('#auth-password')
-                .value;
-
+            const password =
+                document.querySelector('#auth-password')
+                    .value;
 
             try {
-
                 const data = await request(
-                    `/auth/${
-                        registering
-                            ? 'register'
-                            : 'login'
-                    }`,
+                    `/auth/${registering ? 'register' : 'login'}`,
                     {
-
                         method: 'POST',
-
                         body: JSON.stringify({
-
                             email,
                             password
-
                         })
-
                     }
                 );
 
-
                 state.token = data.token;
-
                 state.email = email;
-
 
                 localStorage.setItem(
                     'pfm-token',
@@ -634,2471 +493,948 @@ function authView() {
                     email
                 );
 
-
                 await loadData();
 
             } catch (error) {
-
                 const box =
-                    document.querySelector(
-                        '#auth-error'
-                    );
+                    document.querySelector('#auth-error');
 
                 box.textContent = error.message;
-
                 box.classList.remove('d-none');
-
 
                 button.disabled = false;
 
-                button.textContent = registering
-                    ? 'Créer mon compte'
-                    : 'Se connecter';
+                button.textContent =
+                    registering
+                        ? 'Créer mon compte'
+                        : 'Se connecter';
             }
         };
 }
 
-
-// ==========================================
+// ========================================
 // CHARGEMENT DES DONNEES
-// ==========================================
+// ========================================
 
 async function loadData() {
-
     app.innerHTML = `
+    <main class="app-shell">
 
-        <main class="app-shell">
+      <div class="d-flex justify-content-center py-5">
 
-            <div
-                class="d-flex justify-content-center
-                       py-5">
+        <div
+          class="spinner-border text-primary"
+          role="status">
 
-                <div
-                    class="spinner-border text-primary"
-                    role="status">
+          <span class="visually-hidden">
+            Chargement
+          </span>
 
-                    <span class="visually-hidden">
+        </div>
 
-                        Chargement
+      </div>
 
-                    </span>
-
-                </div>
-
-            </div>
-
-        </main>
-    `;
-
+    </main>
+  `;
 
     try {
-
         const [
             projects,
             tasks,
             groups,
             categories
         ] = await Promise.all(
-
             [
                 'projects',
                 'tasks',
                 'groups',
                 'categories'
             ].map(key =>
-
                 request(
-                    `${meta[key].path}` +
-                    `?page=0&size=100&sort=id,desc`
+                    `${meta[key].path}?page=0&size=100&sort=id,desc`
                 )
-
             )
         );
 
-
         state.projects = asList(projects);
-
         state.tasks = asList(tasks);
-
         state.groups = asList(groups);
-
         state.categories = asList(categories);
-
 
         renderShell();
 
     } catch (error) {
-
-        if (!state.token) return authView();
+        if (!state.token) {
+            return authView();
+        }
 
         renderShell(error.message);
     }
 }
 
-
-// ==========================================
-// OUVRIR UNE PAGE DE DETAILS
-// ==========================================
-
-function openDetails(kind, id) {
-
-    if (!meta[kind]) return;
-
-
-    // Conserver la fiche précédente
-
-    if (state.detail) {
-
-        state.detailHistory.push({
-
-            ...state.detail
-
-        });
-    }
-
-
-    state.detail = {
-
-        kind,
-        id
-
-    };
-
-
-    renderShell();
-
-    window.scrollTo(0, 0);
-}
-
-
-// ==========================================
-// RETOUR DEPUIS UNE PAGE DE DETAILS
-// ==========================================
-
-function closeDetails() {
-
-    if (state.detailHistory.length) {
-
-        state.detail =
-            state.detailHistory.pop();
-
-    } else {
-
-        state.detail = null;
-    }
-
-
-    renderShell();
-
-    window.scrollTo(0, 0);
-}
-
-
-// ==========================================
-// CARD CLIQUABLE
-// ==========================================
+// ========================================
+// CARTES DES ELEMENTS
+// ========================================
 
 function card(kind, item) {
-
     const info = meta[kind];
 
-
     const relation =
-
         kind === 'tasks'
-
             ? state.projects.find(
-                x => sameId(
-                    x.id,
-                    item.projectId
-                )
+                x => sameId(x.id, item.projectId)
             )?.name
 
             : kind === 'projects'
-
                 ? state.categories.find(
-                    x => sameId(
-                        x.id,
-                        item.categoryId
-                    )
+                    x => sameId(x.id, item.categoryId)
                 )?.name
 
                 : kind === 'categories'
-
                     ? state.groups.find(
-                        x => sameId(
-                            x.id,
-                            item.groupId
-                        )
+                        x => sameId(x.id, item.groupId)
                     )?.name
 
                     : '';
 
-
     return `
+    <article class="item-card">
 
-        <article class="item-card">
+      <div class="item-glyph">
+        ${info.icon}
+      </div>
 
-            <div class="item-glyph">
+      <div class="item-body">
 
-                ${info.icon}
-
-            </div>
-
-
-            <div
-                class="item-body"
-                data-detail="${kind}"
-                data-id="${esc(item.id)}"
-                role="button"
-                tabindex="0"
-                style="cursor:pointer"
-                aria-label="Voir les détails de ${esc(item.name)}">
-
-                <h3>
-
-                    ${esc(
+        <h3>
+          ${esc(
         item.name ||
         `${info.label} ${item.id}`
     )}
+        </h3>
 
-                </h3>
-
-
-                <p>
-
-                    ${esc(
+        <p>
+          ${esc(
         item.description ||
         'Aucune description'
     )}
+        </p>
 
-                </p>
+        <div class="item-meta">
 
-
-                <div class="item-meta">
-
-                    ${
+          ${
         relation
             ? `${esc(relation)} · `
             : ''
     }
 
-                    ID ${esc(item.id)}
-
-                </div>
-
-
-                <div class="mt-2">
-
-                    <span class="text-primary small">
-
-                        Voir les détails →
-
-                    </span>
-
-                </div>
-
-            </div>
-
-
-            <div class="item-actions">
-
-                <button
-                    class="icon-btn"
-                    data-edit="${kind}"
-                    data-id="${esc(item.id)}"
-                    aria-label="Modifier"
-                    title="Modifier">
-
-                    ✎
-
-                </button>
-
-
-                <button
-                    class="icon-btn"
-                    data-delete="${kind}"
-                    data-id="${esc(item.id)}"
-                    aria-label="Supprimer"
-                    title="Supprimer">
-
-                    ×
-
-                </button>
-
-            </div>
-
-        </article>
-    `;
-}
-
-
-// ==========================================
-// LISTE DES ELEMENTS
-// ==========================================
-
-function listSection(kind, items, limit = 4) {
-
-    const info = meta[kind];
-
-    const filtered = items.slice(0, limit);
-
-
-    return `
-
-        <div class="section-head">
-
-            <h2>
-
-                ${info.plural}
-
-            </h2>
-
-
-            <button
-                class="btn btn-sm btn-primary"
-                data-new="${kind}">
-
-                + Ajouter
-
-            </button>
+          ID ${esc(item.id)}
 
         </div>
 
+      </div>
 
-        ${
-        filtered.length
+      <div class="item-actions">
 
-            ? `
+        <button
+          class="icon-btn"
+          data-edit="${kind}"
+          data-id="${esc(item.id)}"
+          aria-label="Modifier">
+          ✎
+        </button>
 
-                    <div class="item-list">
+        <button
+          class="icon-btn"
+          data-delete="${kind}"
+          data-id="${esc(item.id)}"
+          aria-label="Supprimer">
+          ×
+        </button>
 
-                        ${filtered.map(
+      </div>
 
-                item => card(kind, item)
-
-            ).join('')}
-
-                    </div>
-
-                `
-
-            : `
-
-                    <div class="empty-state">
-
-                        <strong>
-
-                            Aucun élément pour le moment
-
-                        </strong>
-
-                        Ajoutez votre premier
-                        ${info.label.toLowerCase()}.
-
-                    </div>
-
-                `
-    }
-    `;
+    </article>
+  `;
 }
 
+// ========================================
+// LISTE DES ELEMENTS
+// ========================================
 
-// ==========================================
-// STATISTIQUES DE L'ACCUEIL
-// ==========================================
+function listSection(
+    kind,
+    items,
+    limit = 4
+) {
+    const info = meta[kind];
+    const filtered = items.slice(0, limit);
+
+    return `
+    <div class="section-head">
+
+      <h2>${info.plural}</h2>
+
+      <button
+        class="btn btn-sm btn-primary"
+        data-new="${kind}">
+        + Ajouter
+      </button>
+
+    </div>
+
+    ${
+        filtered.length
+            ? `
+          <div class="item-list">
+
+            ${filtered
+                .map(item => card(kind, item))
+                .join('')}
+
+          </div>
+        `
+
+            : `
+          <div class="empty-state">
+
+            <strong>
+              Aucun élément pour le moment
+            </strong>
+
+            Ajoutez votre premier
+            ${info.label.toLowerCase()}.
+
+          </div>
+        `
+    }
+  `;
+}
+
+// ========================================
+// ACCUEIL - STATISTIQUES
+// ========================================
 
 function renderHomeStatistics() {
 
+    // TACHES PAR PROJET
 
-    // 1. PAR PROJET
+    const byProject =
+        state.projects.map(project => ({
 
-    const byProject = state.projects.map(
+            name: project.name,
 
-        project => {
-
-            const tasks = state.tasks.filter(
-
-                task => sameId(
-
-                    task.projectId,
-                    project.id
-
-                )
-
-            );
-
-
-            return {
-
-                id: project.id,
-
-                kind: 'projects',
-
-                name: project.name,
-
-                tasks: tasks.length
-
-            };
-        }
-    );
-
-
-    // 2. PAR CATEGORIE
-
-    const byCategory = state.categories.map(
-
-        category => {
-
-            const projects = state.projects.filter(
-
-                project => sameId(
-
-                    project.categoryId,
-                    category.id
-
-                )
-
-            );
-
-
-            const tasks = state.tasks.filter(
-
-                task => projects.some(
-
-                    project => sameId(
-
-                        project.id,
-                        task.projectId
-
+            tasks: state.tasks.filter(
+                task =>
+                    sameId(
+                        task.projectId,
+                        project.id
                     )
+            ).length
 
-                )
+        }));
 
-            );
+    // TACHES ET PROJETS PAR CATEGORIE
 
+    const byCategory =
+        state.categories.map(category => {
+
+            const projects =
+                state.projects.filter(
+                    project =>
+                        sameId(
+                            project.categoryId,
+                            category.id
+                        )
+                );
 
             return {
-
-                id: category.id,
-
-                kind: 'categories',
 
                 name: category.name,
 
-                tasks: tasks.length,
+                tasks: state.tasks.filter(
+                    task =>
+                        projects.some(
+                            project =>
+                                sameId(
+                                    project.id,
+                                    task.projectId
+                                )
+                        )
+                ).length,
 
                 projects: projects.length
 
             };
-        }
-    );
+        });
 
+    // TACHES, PROJETS ET CATEGORIES PAR GROUPE
 
-    // 3. PAR GROUPE
+    const byGroup =
+        state.groups.map(group => {
 
-    const byGroup = state.groups.map(
+            const categories =
+                state.categories.filter(
+                    category =>
+                        sameId(
+                            category.groupId,
+                            group.id
+                        )
+                );
 
-        group => {
-
-            const categories = state.categories.filter(
-
-                category => sameId(
-
-                    category.groupId,
-                    group.id
-
-                )
-
-            );
-
-
-            const projects = state.projects.filter(
-
-                project => categories.some(
-
-                    category => sameId(
-
-                        category.id,
-                        project.categoryId
-
-                    )
-
-                )
-
-            );
-
-
-            const tasks = state.tasks.filter(
-
-                task => projects.some(
-
-                    project => sameId(
-
-                        project.id,
-                        task.projectId
-
-                    )
-
-                )
-
-            );
-
+            const projects =
+                state.projects.filter(
+                    project =>
+                        categories.some(
+                            category =>
+                                sameId(
+                                    category.id,
+                                    project.categoryId
+                                )
+                        )
+                );
 
             return {
 
-                id: group.id,
-
-                kind: 'groups',
-
                 name: group.name,
 
-                tasks: tasks.length,
+                tasks: state.tasks.filter(
+                    task =>
+                        projects.some(
+                            project =>
+                                sameId(
+                                    project.id,
+                                    task.projectId
+                                )
+                        )
+                ).length,
 
                 projects: projects.length,
 
                 categories: categories.length
 
             };
-        }
-    );
+        });
 
+    const section = (title, rows) => `
+    <section class="mb-4">
 
-    // AFFICHAGE D'UNE SECTION
+      <h3 class="h5 mb-3">
+        ${esc(title)}
+      </h3>
 
-    function section(title, rows) {
+      ${
+        rows.length
+            ? `
+            <div class="item-list">
 
-        return `
+              ${rows.map(item => `
 
-            <section class="mb-4">
+                <div class="item-card">
 
-                <h3 class="h5 mb-3">
+                  <div class="item-body">
+                    <strong>
+                      ${esc(item.name)}
+                    </strong>
+                  </div>
 
-                    ${esc(title)}
+                  <div class="d-flex flex-wrap gap-2 justify-content-end">
 
-                </h3>
+                    <span class="badge text-bg-primary">
+                      ${item.tasks}
+                      ${
+                item.tasks > 1
+                    ? 'tâches'
+                    : 'tâche'
+            }
+                    </span>
 
+                    ${
+                item.projects !== undefined
+                    ? `
+                          <span class="badge text-bg-success">
 
-                ${
-            rows.length
+                            ${item.projects}
 
-                ? `
+                            ${
+                        item.projects > 1
+                            ? 'projets'
+                            : 'projet'
+                    }
 
-                            <div class="item-list">
-
-                                ${rows.map(item => `
-
-                                    <div
-                                        class="item-card"
-                                        data-detail="${item.kind}"
-                                        data-id="${esc(item.id)}"
-                                        role="button"
-                                        tabindex="0"
-                                        style="cursor:pointer"
-                                        aria-label="Voir les détails de ${esc(item.name)}">
-
-                                        <div class="item-body">
-
-                                            <strong>
-
-                                                ${esc(item.name)}
-
-                                            </strong>
-
-
-                                            <div
-                                                class="text-primary
-                                                       small mt-2">
-
-                                                Voir les détails →
-
-                                            </div>
-
-                                        </div>
-
-
-                                        <div
-                                            class="d-flex flex-wrap
-                                                   gap-2
-                                                   justify-content-end">
-
-                                            <span
-                                                class="badge
-                                                       text-bg-primary">
-
-                                                ${item.tasks}
-
-                                                ${plural(
-
-                    item.tasks,
-                    'tâche',
-                    'tâches'
-
-                )}
-
-                                            </span>
-
-
-                                            ${
-                    item.projects !==
-                    undefined
-
-                        ? `
-
-                                                        <span
-                                                            class="badge
-                                                            text-bg-success">
-
-                                                            ${item.projects}
-
-                                                            ${plural(
-
-                            item.projects,
-                            'projet',
-                            'projets'
-
-                        )}
-
-                                                        </span>
-
-                                                    `
-
-                        : ''
-                }
-
-
-                                            ${
-                    item.categories !==
-                    undefined
-
-                        ? `
-
-                                                        <span
-                                                            class="badge
-                                                            text-bg-warning">
-
-                                                            ${item.categories}
-
-                                                            ${plural(
-
-                            item.categories,
-                            'catégorie',
-                            'catégories'
-
-                        )}
-
-                                                        </span>
-
-                                                    `
-
-                        : ''
-                }
-
-                                        </div>
-
-                                    </div>
-
-                                `).join('')}
-
-                            </div>
-
+                          </span>
                         `
+                    : ''
+            }
 
-                : `
+                    ${
+                item.categories !== undefined
+                    ? `
+                          <span class="badge text-bg-warning">
 
-                            <p class="text-secondary">
+                            ${item.categories}
 
-                                Aucune donnée.
+                            ${
+                        item.categories > 1
+                            ? 'catégories'
+                            : 'catégorie'
+                    }
 
-                            </p>
-
+                          </span>
                         `
-        }
+                    : ''
+            }
 
-            </section>
-        `;
+                  </div>
+
+                </div>
+
+              `).join('')}
+
+            </div>
+          `
+
+            : `
+            <p class="text-secondary">
+              Aucune donnée.
+            </p>
+          `
     }
 
+    </section>
+  `;
 
     return `
+    <h1 class="h4 mb-4">
+      Statistiques
+    </h1>
 
-        <h1 class="h4 mb-4">
+    ${section('Par projet', byProject)}
 
-            Statistiques
+    ${section('Par catégorie', byCategory)}
 
-        </h1>
-
-
-        ${section('Par projet', byProject)}
-
-        ${section('Par catégorie', byCategory)}
-
-        ${section('Par groupe', byGroup)}
-
-    `;
+    ${section('Par groupe', byGroup)}
+  `;
 }
 
-
-// ==========================================
-// PAGE TACHES
-// FILTRE PAR PROJET
-// ==========================================
+// ========================================
+// PAGE TASKS
+// ========================================
 
 function renderTasksPage() {
 
     const filteredTasks =
-
         state.selectedProject === ''
-
             ? state.tasks
-
             : state.tasks.filter(
-
-                task => sameId(
-
-                    task.projectId,
-
-                    state.selectedProject
-
-                )
-
+                task =>
+                    sameId(
+                        task.projectId,
+                        state.selectedProject
+                    )
             );
 
-
     return `
+    <div class="mb-3">
 
-        <div class="mb-3">
+      <label
+        class="form-label fw-bold"
+        for="projectFilter">
+        Filtrer par projet
+      </label>
 
-            <label
-                class="form-label fw-bold"
-                for="projectFilter">
+      <select
+        class="form-select"
+        id="projectFilter">
 
-                Filtrer par projet
+        <option value="">
+          Tous les projets
+        </option>
 
-            </label>
+        ${state.projects.map(project => `
 
+          <option
+            value="${esc(project.id)}"
 
-            <select
-                class="form-select"
-                id="projectFilter">
-
-                <option value="">
-
-                    Tous les projets
-
-                </option>
-
-
-                ${state.projects.map(project => `
-
-                    <option
-                        value="${esc(project.id)}"
-
-                        ${
+            ${
         sameId(
-
             state.selectedProject,
-
             project.id
-
         )
-
             ? 'selected'
-
             : ''
-
     }>
 
-                        ${esc(project.name)}
+            ${esc(project.name)}
 
-                    </option>
+          </option>
 
-                `).join('')}
+        `).join('')}
 
-            </select>
+      </select>
 
-        </div>
+    </div>
 
+    <div class="alert alert-info" role="status">
 
-        <div class="alert alert-info">
+      Nombre de tâches :
 
-            Nombre de tâches :
+      <strong>
+        ${filteredTasks.length}
+      </strong>
 
-            <strong>
+    </div>
 
-                ${filteredTasks.length}
-
-            </strong>
-
-        </div>
-
-
-        ${listSection(
-
+    ${listSection(
         'tasks',
-
         filteredTasks,
-
         filteredTasks.length
-
     )}
-
-    `;
+  `;
 }
 
-
-// ==========================================
-// PAGE PROJETS
-// FILTRE PAR CATEGORIE
-// ==========================================
+// ========================================
+// PAGE PROJECTS
+// ========================================
 
 function renderProjectsPage() {
 
     const filteredProjects =
-
         state.selectedCategory === ''
-
             ? state.projects
-
             : state.projects.filter(
-
-                project => sameId(
-
-                    project.categoryId,
-
-                    state.selectedCategory
-
-                )
-
+                project =>
+                    sameId(
+                        project.categoryId,
+                        state.selectedCategory
+                    )
             );
 
-
     return `
+    <div class="mb-3">
 
-        <div class="mb-3">
+      <label
+        class="form-label fw-bold"
+        for="categoryFilter">
+        Filtrer par catégorie
+      </label>
 
-            <label
-                class="form-label fw-bold"
-                for="categoryFilter">
+      <select
+        class="form-select"
+        id="categoryFilter">
 
-                Filtrer par catégorie
+        <option value="">
+          Toutes les catégories
+        </option>
 
-            </label>
+        ${state.categories.map(category => `
 
+          <option
+            value="${esc(category.id)}"
 
-            <select
-                class="form-select"
-                id="categoryFilter">
-
-                <option value="">
-
-                    Toutes les catégories
-
-                </option>
-
-
-                ${state.categories.map(category => `
-
-                    <option
-                        value="${esc(category.id)}"
-
-                        ${
+            ${
         sameId(
-
             state.selectedCategory,
-
             category.id
-
         )
-
             ? 'selected'
-
             : ''
-
     }>
 
-                        ${esc(category.name)}
+            ${esc(category.name)}
 
-                    </option>
+          </option>
 
-                `).join('')}
+        `).join('')}
 
-            </select>
+      </select>
 
-        </div>
+    </div>
 
+    <div class="alert alert-info" role="status">
 
-        <div class="alert alert-info">
+      Nombre de projets :
 
-            Nombre de projets :
+      <strong>
+        ${filteredProjects.length}
+      </strong>
 
-            <strong>
+    </div>
 
-                ${filteredProjects.length}
-
-            </strong>
-
-        </div>
-
-
-        ${
+    ${
         filteredProjects.length === 0 &&
         state.selectedCategory !== ''
-
             ? `
-
-                    <div class="text-secondary mb-3">
-
-                        Aucun projet dans cette catégorie.
-
-                    </div>
-
-                `
-
+          <div class="text-secondary mb-3">
+            Aucun projet dans cette catégorie.
+          </div>
+        `
             : ''
     }
 
-
-        ${listSection(
-
+    ${listSection(
         'projects',
-
         filteredProjects,
-
         filteredProjects.length
-
     )}
-
-    `;
+  `;
 }
 
-
-// ==========================================
+// ========================================
 // PAGE CATEGORIES
-// FILTRE PAR GROUPE
-// ==========================================
+// ========================================
 
 function renderCategoriesPage() {
 
     const filteredCategories =
-
         state.selectedGroup === ''
-
             ? state.categories
-
             : state.categories.filter(
-
-                category => sameId(
-
-                    category.groupId,
-
-                    state.selectedGroup
-
-                )
-
+                category =>
+                    sameId(
+                        category.groupId,
+                        state.selectedGroup
+                    )
             );
 
-
     return `
+    <div class="mb-3">
 
-        <div class="mb-3">
+      <label
+        class="form-label fw-bold"
+        for="groupFilter">
+        Filtrer par groupe
+      </label>
 
-            <label
-                class="form-label fw-bold"
-                for="groupFilter">
+      <select
+        class="form-select"
+        id="groupFilter">
 
-                Filtrer par groupe
+        <option value="">
+          Tous les groupes
+        </option>
 
-            </label>
+        ${state.groups.map(group => `
 
+          <option
+            value="${esc(group.id)}"
 
-            <select
-                class="form-select"
-                id="groupFilter">
-
-                <option value="">
-
-                    Tous les groupes
-
-                </option>
-
-
-                ${state.groups.map(group => `
-
-                    <option
-                        value="${esc(group.id)}"
-
-                        ${
+            ${
         sameId(
-
             state.selectedGroup,
-
             group.id
-
         )
-
             ? 'selected'
-
             : ''
-
     }>
 
-                        ${esc(group.name)}
+            ${esc(group.name)}
 
-                    </option>
+          </option>
 
-                `).join('')}
+        `).join('')}
 
-            </select>
+      </select>
 
-        </div>
+    </div>
 
+    <div class="alert alert-info" role="status">
 
-        <div class="alert alert-info">
+      Nombre de catégories :
 
-            Nombre de catégories :
+      <strong>
+        ${filteredCategories.length}
+      </strong>
 
-            <strong>
+    </div>
 
-                ${filteredCategories.length}
-
-            </strong>
-
-        </div>
-
-
-        ${
+    ${
         filteredCategories.length === 0 &&
         state.selectedGroup !== ''
-
             ? `
-
-                    <div class="text-secondary mb-3">
-
-                        Aucune catégorie dans ce groupe.
-
-                    </div>
-
-                `
-
+          <div class="text-secondary mb-3">
+            Aucune catégorie dans ce groupe.
+          </div>
+        `
             : ''
     }
 
-
-        ${listSection(
-
+    ${listSection(
         'categories',
-
         filteredCategories,
-
         filteredCategories.length
-
     )}
-
-    `;
+  `;
 }
-
-
-// ==========================================
-// DONNEES ASSOCIEES AUX DETAILS
-// ==========================================
-
-function getDetailsData(kind, item) {
-
-    let group = null;
-
-    let category = null;
-
-    let project = null;
-
-    let categories = [];
-
-    let projects = [];
-
-    let tasks = [];
-
-
-    // DETAILS TACHE
-
-    if (kind === 'tasks') {
-
-        project = state.projects.find(
-
-            p => sameId(
-
-                p.id,
-
-                item.projectId
-
-            )
-
-        );
-
-
-        category = state.categories.find(
-
-            c => sameId(
-
-                c.id,
-
-                project?.categoryId
-
-            )
-
-        );
-
-
-        group = state.groups.find(
-
-            g => sameId(
-
-                g.id,
-
-                category?.groupId
-
-            )
-
-        );
-    }
-
-
-    // DETAILS PROJET
-
-    if (kind === 'projects') {
-
-        category = state.categories.find(
-
-            c => sameId(
-
-                c.id,
-
-                item.categoryId
-
-            )
-
-        );
-
-
-        group = state.groups.find(
-
-            g => sameId(
-
-                g.id,
-
-                category?.groupId
-
-            )
-
-        );
-
-
-        tasks = state.tasks.filter(
-
-            t => sameId(
-
-                t.projectId,
-
-                item.id
-
-            )
-
-        );
-    }
-
-
-    // DETAILS CATEGORIE
-
-    if (kind === 'categories') {
-
-        group = state.groups.find(
-
-            g => sameId(
-
-                g.id,
-
-                item.groupId
-
-            )
-
-        );
-
-
-        projects = state.projects.filter(
-
-            p => sameId(
-
-                p.categoryId,
-
-                item.id
-
-            )
-
-        );
-
-
-        tasks = state.tasks.filter(
-
-            t => projects.some(
-
-                p => sameId(
-
-                    p.id,
-
-                    t.projectId
-
-                )
-
-            )
-
-        );
-    }
-
-
-    // DETAILS GROUPE
-
-    if (kind === 'groups') {
-
-        categories = state.categories.filter(
-
-            c => sameId(
-
-                c.groupId,
-
-                item.id
-
-            )
-
-        );
-
-
-        projects = state.projects.filter(
-
-            p => categories.some(
-
-                c => sameId(
-
-                    c.id,
-
-                    p.categoryId
-
-                )
-
-            )
-
-        );
-
-
-        tasks = state.tasks.filter(
-
-            t => projects.some(
-
-                p => sameId(
-
-                    p.id,
-
-                    t.projectId
-
-                )
-
-            )
-
-        );
-    }
-
-
-    return {
-
-        group,
-
-        category,
-
-        project,
-
-        categories,
-
-        projects,
-
-        tasks
-
-    };
-}
-
-
-// ==========================================
-// LIGNE D'INFORMATION DES DETAILS
-// ==========================================
-
-function detailInfo(label, value) {
-
-    return `
-
-        <div
-            class="d-flex justify-content-between
-                   align-items-center py-3
-                   border-bottom gap-3">
-
-            <span class="text-secondary">
-
-                ${esc(label)}
-
-            </span>
-
-            <strong class="text-end">
-
-                ${esc(value ?? 'Non défini')}
-
-            </strong>
-
-        </div>
-    `;
-}
-
-
-// ==========================================
-// STATISTIQUE DANS UNE FICHE
-// ==========================================
-
-function detailStat(label, value, icon, color) {
-
-    return `
-
-        <div
-            class="card p-3"
-            style="min-width:0">
-
-            <div class="fs-4">
-
-                ${icon}
-
-            </div>
-
-
-            <div
-                class="fs-3 fw-bold text-${color}">
-
-                ${value}
-
-            </div>
-
-
-            <div class="small text-secondary">
-
-                ${esc(label)}
-
-            </div>
-
-        </div>
-    `;
-}
-
-
-// ==========================================
-// LISTE DES ELEMENTS ASSOCIES
-// ==========================================
-
-function detailList(title, kind, items) {
-
-    return `
-
-        <section class="mt-4">
-
-            <h2 class="h5 mb-3">
-
-                ${esc(title)}
-
-                <span class="badge text-bg-secondary">
-
-                    ${items.length}
-
-                </span>
-
-            </h2>
-
-
-            ${
-        items.length
-
-            ? `
-
-                        <div class="item-list">
-
-                            ${items.map(
-
-                item => card(kind, item)
-
-            ).join('')}
-
-                        </div>
-
-                    `
-
-            : `
-
-                        <div class="empty-state">
-
-                            Aucun élément associé.
-
-                        </div>
-
-                    `
-    }
-
-        </section>
-    `;
-}
-
-
-// ==========================================
-// PAGE DE DETAILS COMPLETE
-// TACHES / PROJETS / CATEGORIES / GROUPES
-// ==========================================
-
-function renderDetailPage() {
-
-    if (!state.detail) return '';
-
-
-    const { kind, id } = state.detail;
-
-    const info = meta[kind];
-
-    const item = state[kind].find(
-
-        row => sameId(
-
-            row.id,
-
-            id
-
-        )
-
-    );
-
-
-    // ELEMENT INTROUVABLE
-
-    if (!item) {
-
-        return `
-
-            <button
-                class="btn btn-outline-secondary mb-4"
-                data-back-details>
-
-                ← Retour
-
-            </button>
-
-
-            <div class="empty-state">
-
-                <h2>
-
-                    Élément introuvable
-
-                </h2>
-
-                <p>
-
-                    Cet élément a peut-être été supprimé.
-
-                </p>
-
-            </div>
-        `;
-    }
-
-
-    const data = getDetailsData(
-
-        kind,
-
-        item
-
-    );
-
-
-    let information = '';
-
-    let statistics = '';
-
-    let associated = '';
-
-
-    // ======================================
-    // PAGE DETAILS TACHE
-    // ======================================
-
-    if (kind === 'tasks') {
-
-        information = `
-
-            ${detailInfo(
-
-            'Projet',
-
-            data.project?.name
-
-        )}
-
-
-            ${detailInfo(
-
-            'Catégorie',
-
-            data.category?.name
-
-        )}
-
-
-            ${detailInfo(
-
-            'Groupe',
-
-            data.group?.name
-
-        )}
-
-        `;
-
-
-        associated = data.project
-
-            ? detailList(
-
-                'Projet associé',
-
-                'projects',
-
-                [data.project]
-
-            )
-
-            : '';
-    }
-
-
-    // ======================================
-    // PAGE DETAILS PROJET
-    // ======================================
-
-    if (kind === 'projects') {
-
-        information = `
-
-            ${detailInfo(
-
-            'Catégorie',
-
-            data.category?.name
-
-        )}
-
-
-            ${detailInfo(
-
-            'Groupe',
-
-            data.group?.name
-
-        )}
-
-        `;
-
-
-        statistics = `
-
-            ${detailStat(
-
-            'Tâches',
-
-            data.tasks.length,
-
-            '✓',
-
-            'primary'
-
-        )}
-
-        `;
-
-
-        associated = `
-
-            ${
-            data.category
-
-                ? detailList(
-
-                    'Catégorie associée',
-
-                    'categories',
-
-                    [data.category]
-
-                )
-
-                : ''
-
-        }
-
-
-            ${detailList(
-
-            'Tâches du projet',
-
-            'tasks',
-
-            data.tasks
-
-        )}
-
-        `;
-    }
-
-
-    // ======================================
-    // PAGE DETAILS CATEGORIE
-    // ======================================
-
-    if (kind === 'categories') {
-
-        information = `
-
-            ${detailInfo(
-
-            'Groupe',
-
-            data.group?.name
-
-        )}
-
-        `;
-
-
-        statistics = `
-
-            ${detailStat(
-
-            'Projets',
-
-            data.projects.length,
-
-            '◈',
-
-            'success'
-
-        )}
-
-
-            ${detailStat(
-
-            'Tâches',
-
-            data.tasks.length,
-
-            '✓',
-
-            'primary'
-
-        )}
-
-        `;
-
-
-        associated = `
-
-            ${
-            data.group
-
-                ? detailList(
-
-                    'Groupe associé',
-
-                    'groups',
-
-                    [data.group]
-
-                )
-
-                : ''
-
-        }
-
-
-            ${detailList(
-
-            'Projets de la catégorie',
-
-            'projects',
-
-            data.projects
-
-        )}
-
-
-            ${detailList(
-
-            'Tâches de la catégorie',
-
-            'tasks',
-
-            data.tasks
-
-        )}
-
-        `;
-    }
-
-
-    // ======================================
-    // PAGE DETAILS GROUPE
-    // ======================================
-
-    if (kind === 'groups') {
-
-        statistics = `
-
-            ${detailStat(
-
-            'Catégories',
-
-            data.categories.length,
-
-            '◇',
-
-            'warning'
-
-        )}
-
-
-            ${detailStat(
-
-            'Projets',
-
-            data.projects.length,
-
-            '◈',
-
-            'success'
-
-        )}
-
-
-            ${detailStat(
-
-            'Tâches',
-
-            data.tasks.length,
-
-            '✓',
-
-            'primary'
-
-        )}
-
-        `;
-
-
-        associated = `
-
-            ${detailList(
-
-            'Catégories du groupe',
-
-            'categories',
-
-            data.categories
-
-        )}
-
-
-            ${detailList(
-
-            'Projets du groupe',
-
-            'projects',
-
-            data.projects
-
-        )}
-
-
-            ${detailList(
-
-            'Tâches du groupe',
-
-            'tasks',
-
-            data.tasks
-
-        )}
-
-        `;
-    }
-
-
-    // ======================================
-    // AFFICHAGE FINAL DE LA FICHE
-    // ======================================
-
-    return `
-
-        <div
-            class="detail-page"
-            style="max-width:900px;
-                   margin:auto;
-                   padding-bottom:40px">
-
-
-            <!-- BOUTON RETOUR -->
-
-            <button
-                class="btn btn-outline-secondary mb-4"
-                data-back-details>
-
-                ← Retour
-
-            </button>
-
-
-            <!-- ENTETE DE LA FICHE -->
-
-            <section
-                class="card p-4 mb-4"
-                style="border-radius:18px">
-
-                <div
-                    class="d-flex align-items-center
-                           gap-3 mb-3">
-
-                    <div
-                        class="item-glyph"
-                        style="font-size:32px">
-
-                        ${info.icon}
-
-                    </div>
-
-
-                    <div>
-
-                        <div
-                            class="text-secondary small">
-
-                            ${info.label}
-
-                        </div>
-
-
-                        <h1 class="h3 mb-0">
-
-                            ${esc(
-
-        item.name ||
-
-        `${info.label} ${item.id}`
-
-    )}
-
-                        </h1>
-
-                    </div>
-
-                </div>
-
-
-                <div class="text-secondary mb-4">
-
-                    ID : ${esc(item.id)}
-
-                </div>
-
-
-                <div class="d-flex flex-wrap gap-2">
-
-                    <button
-                        class="btn btn-primary"
-                        data-edit="${kind}"
-                        data-id="${esc(item.id)}">
-
-                        ✎ Modifier
-
-                    </button>
-
-
-                    <button
-                        class="btn btn-outline-danger"
-                        data-delete="${kind}"
-                        data-id="${esc(item.id)}">
-
-                        × Supprimer
-
-                    </button>
-
-                </div>
-
-            </section>
-
-
-            <!-- DESCRIPTION -->
-
-            <section
-                class="card p-4 mb-4"
-                style="border-radius:18px">
-
-                <h2 class="h5">
-
-                    Description
-
-                </h2>
-
-
-                <p
-                    class="text-secondary mb-0"
-                    style="white-space:pre-wrap">
-
-                    ${esc(
-
-        item.description ||
-
-        'Aucune description'
-
-    )}
-
-                </p>
-
-            </section>
-
-
-            <!-- INFORMATIONS GENERALES -->
-
-            <section
-                class="card p-4 mb-4"
-                style="border-radius:18px">
-
-                <h2 class="h5">
-
-                    Informations générales
-
-                </h2>
-
-
-                ${detailInfo(
-
-        'Type',
-
-        info.label
-
-    )}
-
-
-                ${detailInfo(
-
-        'Identifiant',
-
-        item.id
-
-    )}
-
-
-                ${information}
-
-            </section>
-
-
-            <!-- STATISTIQUES -->
-
-            ${
-        statistics
-
-            ? `
-
-                        <section class="mb-4">
-
-                            <h2 class="h5 mb-3">
-
-                                Statistiques
-
-                            </h2>
-
-
-                            <div
-                                class="d-grid gap-2"
-                                style="
-                                    grid-template-columns:
-                                    repeat(
-                                        auto-fit,
-                                        minmax(100px, 1fr)
-                                    )
-                                ">
-
-                                ${statistics}
-
-                            </div>
-
-                        </section>
-
-                    `
-
-            : ''
-    }
-
-
-            <!-- CARDS DES ELEMENTS ASSOCIES -->
-
-            ${associated}
-
-
-        </div>
-    `;
-}
-
-
-// ==========================================
-// STRUCTURE PRINCIPALE DE L'APPLICATION
-// ==========================================
+// ========================================
+// INTERFACE PRINCIPALE
+// ========================================
 
 function renderShell(error = '') {
 
     const pageTitles = {
-
         home: 'Accueil',
-
         tasks: 'Tâches',
-
         projects: 'Projets',
-
-        categories: 'Catégories',
-
-        groups: 'Groupes'
-
+        categories: 'Catégories'
     };
 
-
     const display =
+        state.page === 'home'
+            ? renderHomeStatistics()
 
-        state.detail
+            : state.page === 'tasks'
+                ? renderTasksPage()
 
-            ? renderDetailPage()
+                : state.page === 'projects'
+                    ? renderProjectsPage()
 
-            : state.page === 'home'
+                    : state.page === 'categories'
+                        ? renderCategoriesPage()
 
-                ? renderHomeStatistics()
-
-                : state.page === 'tasks'
-
-                    ? renderTasksPage()
-
-                    : state.page === 'projects'
-
-                        ? renderProjectsPage()
-
-                        : state.page === 'categories'
-
-                            ? renderCategoriesPage()
-
-                            : listSection(
-
-                                state.page,
-
-                                state[state.page],
-
-                                100
-
-                            );
-
+                        : listSection(
+                            state.page,
+                            state[state.page],
+                            100
+                        );
 
     app.innerHTML = `
 
-        <div class="app-shell">
+    <div class="app-shell">
 
-            <header class="topbar">
+      <header class="topbar">
 
-                <div class="brand">
+        <div class="brand">
 
-                    <span class="brand-mark">
+          <span class="brand-mark">
+            P
+          </span>
 
-                        P
-
-                    </span>
-
-
-                    <span>
-
-                        Project Flow
-
-                    </span>
-
-                </div>
-
-
-                <div
-                    class="d-flex align-items-center
-                           gap-2">
-
-                    <button
-                        class="theme-button"
-                        data-theme-toggle>
-
-                    </button>
-
-
-                    <button
-                        id="install-app"
-                        class="install-button d-none">
-
-                        Installer
-
-                    </button>
-
-
-                    <span
-                        class="avatar"
-                        aria-label="Compte">
-
-                        ${esc(
-
-        (state.email || 'P')
-
-            .slice(0, 1)
-
-            .toUpperCase()
-
-    )}
-
-                    </span>
-
-                </div>
-
-            </header>
-
-
-            ${
-        error
-
-            ? `
-
-                        <div
-                            class="error-box mb-3"
-                            role="alert">
-
-                            ${esc(error)}
-
-
-                            <button
-                                id="retry"
-                                class="btn btn-sm btn-link">
-
-                                Réessayer
-
-                            </button>
-
-                        </div>
-
-                    `
-
-            : ''
-    }
-
-
-            <main>
-
-                <div class="section-head">
-
-                    <h2>
-
-                        ${
-        state.detail
-
-            ? 'Détails'
-
-            : pageTitles[state.page]
-
-    }
-
-                    </h2>
-
-
-                    <button
-                        class="btn btn-sm
-                               btn-outline-secondary"
-                        id="logout">
-
-                        Quitter
-
-                    </button>
-
-                </div>
-
-
-                ${display}
-
-            </main>
+          <span>
+            Project Flow
+          </span>
 
         </div>
 
+        <div class="d-flex align-items-center gap-2">
 
-        <!-- MENU DE NAVIGATION -->
+          <button
+            class="theme-button"
+            data-theme-toggle>
+          </button>
 
-        <nav
-            class="bottom-nav"
-            aria-label="Navigation">
+          <button
+            id="install-app"
+            class="install-button d-none">
+            Installer
+          </button>
 
-            <div class="bottom-nav-inner">
+          <span
+            class="avatar"
+            aria-label="Compte">
 
-                ${[
+            ${esc(
+        (state.email || 'P')
+            .slice(0, 1)
+            .toUpperCase()
+    )}
 
+          </span>
+
+        </div>
+
+      </header>
+
+      ${
+        error
+            ? `
+            <div
+              class="error-box mb-3"
+              role="alert">
+
+              ${esc(error)}
+
+              <button
+                id="retry"
+                class="btn btn-sm btn-link">
+
+                Réessayer
+
+              </button>
+
+            </div>
+          `
+            : ''
+    }
+
+      <main>
+
+        <div class="section-head">
+
+          <h2>
+            ${pageTitles[state.page]}
+          </h2>
+
+          <button
+            class="btn btn-sm btn-outline-secondary"
+            id="logout">
+
+            Quitter
+
+          </button>
+
+        </div>
+
+        ${display}
+
+      </main>
+
+    </div>
+
+    <nav
+      class="bottom-nav"
+      aria-label="Navigation">
+
+      <div class="bottom-nav-inner">
+
+        ${[
         ['home', '⌂', 'Accueil'],
-
         ['tasks', '✓', 'Tâches'],
-
         ['projects', '◈', 'Projets'],
-
         ['categories', '◇', 'Catégories']
 
     ].map(([key, icon, label]) => `
 
-                    <button
-                        class="nav-button
-                            ${
+          <button
+            class="nav-button ${
         state.page === key
-
             ? 'active'
-
             : ''
     }"
-                        data-nav="${key}">
+            data-nav="${key}">
 
-                        <span class="nav-icon">
+            <span class="nav-icon">
+              ${icon}
+            </span>
 
-                            ${icon}
+            ${label}
 
-                        </span>
+          </button>
 
-                        ${label}
+        `).join('')}
 
-                    </button>
+      </div>
 
-                `).join('')}
+    </nav>
+
+    <div
+      class="modal fade"
+      id="item-modal"
+      tabindex="-1"
+      aria-hidden="true">
+
+      <div class="modal-dialog modal-dialog-centered">
+
+        <div class="modal-content">
+
+          <form id="item-form">
+
+            <div class="modal-header">
+
+              <h2
+                class="modal-title fs-5"
+                id="modal-title">
+
+                Ajouter
+
+              </h2>
+
+              <button
+                type="button"
+                class="btn-close"
+                data-bs-dismiss="modal"
+                aria-label="Fermer">
+              </button>
 
             </div>
-
-        </nav>
-
-
-        <!-- FORMULAIRE MODAL -->
-
-        <div
-            class="modal fade"
-            id="item-modal"
-            tabindex="-1"
-            aria-hidden="true">
 
             <div
-                class="modal-dialog
-                       modal-dialog-centered">
+              class="modal-body"
+              id="modal-fields">
+            </div>
 
-                <div class="modal-content">
+            <div class="modal-footer">
 
-                    <form id="item-form">
+              <button
+                type="button"
+                class="btn btn-light"
+                data-bs-dismiss="modal">
 
-                        <div class="modal-header">
+                Annuler
 
-                            <h2
-                                class="modal-title fs-5"
-                                id="modal-title">
+              </button>
 
-                                Ajouter
+              <button
+                type="submit"
+                class="btn btn-primary">
 
-                            </h2>
+                Enregistrer
 
-
-                            <button
-                                type="button"
-                                class="btn-close"
-                                data-bs-dismiss="modal"
-                                aria-label="Fermer">
-
-                            </button>
-
-                        </div>
-
-
-                        <div
-                            class="modal-body"
-                            id="modal-fields">
-
-                        </div>
-
-
-                        <div class="modal-footer">
-
-                            <button
-                                type="button"
-                                class="btn btn-light"
-                                data-bs-dismiss="modal">
-
-                                Annuler
-
-                            </button>
-
-
-                            <button
-                                type="submit"
-                                class="btn btn-primary">
-
-                                Enregistrer
-
-                            </button>
-
-                        </div>
-
-                    </form>
-
-                </div>
+              </button>
 
             </div>
 
-        </div>
-    `;
+          </form>
 
+        </div>
+
+      </div>
+
+    </div>
+  `;
 
     bindThemeButton();
 
-
-    // ======================================
-    // OUVERTURE DES DETAILS
-    // ======================================
-
-    document
-        .querySelectorAll('[data-detail]')
-        .forEach(element => {
-
-            element.onclick = () => {
-
-                openDetails(
-
-                    element.dataset.detail,
-
-                    element.dataset.id
-
-                );
-
-            };
-
-
-            element.onkeydown = event => {
-
-                if (
-
-                    event.key === 'Enter' ||
-
-                    event.key === ' '
-
-                ) {
-
-                    event.preventDefault();
-
-                    openDetails(
-
-                        element.dataset.detail,
-
-                        element.dataset.id
-
-                    );
-
-                }
-            };
-
-        });
-
-
-    // ======================================
-    // BOUTON RETOUR DES DETAILS
-    // ======================================
-
-    document
-        .querySelectorAll('[data-back-details]')
-        .forEach(button => {
-
-            button.onclick = closeDetails;
-
-        });
-
-
-    // ======================================
-    // FILTRE DES TACHES
-    // ======================================
+    // FILTRE TASKS PAR PROJET
 
     document
         .querySelector('#projectFilter')
-        ?.addEventListener(
+        ?.addEventListener('change', event => {
 
-            'change',
+            state.selectedProject =
+                event.target.value;
 
-            event => {
+            renderShell();
 
-                state.selectedProject =
+        });
 
-                    event.target.value;
-
-                renderShell();
-
-            }
-
-        );
-
-
-    // ======================================
-    // FILTRE DES PROJETS
-    // ======================================
+    // FILTRE PROJECTS PAR CATEGORIE
 
     document
         .querySelector('#categoryFilter')
-        ?.addEventListener(
+        ?.addEventListener('change', event => {
 
-            'change',
+            state.selectedCategory =
+                event.target.value;
 
-            event => {
+            renderShell();
 
-                state.selectedCategory =
+        });
 
-                    event.target.value;
-
-                renderShell();
-
-            }
-
-        );
-
-
-    // ======================================
-    // FILTRE DES CATEGORIES
-    // ======================================
+    // FILTRE CATEGORIES PAR GROUPE
 
     document
         .querySelector('#groupFilter')
-        ?.addEventListener(
+        ?.addEventListener('change', event => {
 
-            'change',
+            state.selectedGroup =
+                event.target.value;
 
-            event => {
+            renderShell();
 
-                state.selectedGroup =
+        });
 
-                    event.target.value;
-
-                renderShell();
-
-            }
-
-        );
-
-
-    // ======================================
     // NAVIGATION
-    // ======================================
 
     document
         .querySelectorAll('[data-nav]')
@@ -3107,162 +1443,95 @@ function renderShell(error = '') {
             button.onclick = () => {
 
                 state.page =
-
                     button.dataset.nav;
 
-
-                state.detail = null;
-
-
-                state.detailHistory = [];
-
-
                 renderShell();
-
-
-                window.scrollTo(0, 0);
 
             };
 
         });
 
-
-    // ======================================
     // DECONNEXION
-    // ======================================
 
-    document.querySelector('#logout').onclick = () => {
+    document.querySelector('#logout').onclick =
+        () => {
 
-        state.token = '';
+            state.token = '';
+            state.email = '';
 
-        state.email = '';
+            state.selectedProject = '';
+            state.selectedCategory = '';
+            state.selectedGroup = '';
 
-        state.selectedProject = '';
+            state.page = 'home';
 
-        state.selectedCategory = '';
+            localStorage.removeItem('pfm-token');
+            localStorage.removeItem('pfm-email');
 
-        state.selectedGroup = '';
+            authView();
 
-        state.page = 'home';
-
-        state.detail = null;
-
-        state.detailHistory = [];
-
-        state.projects = [];
-
-        state.tasks = [];
-
-        state.categories = [];
-
-        state.groups = [];
-
-
-        localStorage.removeItem('pfm-token');
-
-        localStorage.removeItem('pfm-email');
-
-
-        authView();
-
-    };
-
-
-    // ======================================
-    // REESSAYER
-    // ======================================
+        };
 
     document
         .querySelector('#retry')
-        ?.addEventListener(
+        ?.addEventListener('click', loadData);
 
-            'click',
-
-            loadData
-
-        );
-
-
-    // ======================================
     // AJOUTER
-    // ======================================
 
     document
         .querySelectorAll('[data-new]')
         .forEach(button => {
 
             button.onclick = () =>
-
                 editItem(
-
                     button.dataset.new
-
                 );
 
         });
 
-
-    // ======================================
     // MODIFIER
-    // ======================================
 
     document
         .querySelectorAll('[data-edit]')
         .forEach(button => {
 
             button.onclick = () =>
-
                 editItem(
-
                     button.dataset.edit,
-
                     button.dataset.id
-
                 );
 
         });
 
-
-    // ======================================
     // SUPPRIMER
-    // ======================================
 
     document
         .querySelectorAll('[data-delete]')
         .forEach(button => {
 
             button.onclick = () =>
-
                 deleteItem(
-
                     button.dataset.delete,
-
                     button.dataset.id
-
                 );
 
         });
 
-
     bindInstallButton();
 }
 
-
-// ==========================================
-// INSTALLATION DE L'APPLICATION
-// ==========================================
+// ========================================
+// INSTALLATION PWA
+// ========================================
 
 function bindInstallButton() {
 
     const button =
-
         document.querySelector('#install-app');
 
     if (!button) return;
 
-
     button.classList.remove('d-none');
-
 
     button.onclick = async () => {
 
@@ -3270,18 +1539,15 @@ function bindInstallButton() {
 
             state.installPrompt.prompt();
 
-
             await state.installPrompt.userChoice;
 
-
             state.installPrompt = null;
-
 
             button.classList.add('d-none');
 
             return;
-        }
 
+        }
 
         alert(
 
@@ -3289,325 +1555,1039 @@ function bindInstallButton() {
 
                 ? 'Dans Chrome, ouvrez le menu ⋮ puis choisissez « Installer l’application » ou « Ajouter à l’écran d’accueil ».'
 
-                : 'L’installation PWA exige HTTPS. L’adresse locale en http://192.168… permet d’utiliser l’application, mais pas de l’installer.'
+                : 'L’installation PWA exige HTTPS. L’adresse locale permet d’utiliser l’application, mais pas de l’installer.'
 
         );
+
     };
 }
 
+// ========================================
+// NOUVEAU : GENERATION DES SELECTEURS
+// AFFICHAGE DES NOMS AU LIEU DES ID
+// ========================================
 
-// ==========================================
-// CHAMPS DES FORMULAIRES
-// ==========================================
+function selectField(
+    field,
+    label,
+    items,
+    selected = '',
+    placeholder = 'Choisir...',
+    required = false
+) {
+
+    return `
+
+    <div class="mb-3">
+
+      <label
+        class="form-label"
+        for="field-${field}">
+
+        ${esc(label)}
+
+        ${required ? ' *' : ''}
+
+      </label>
+
+      <select
+        class="form-select"
+        id="field-${field}"
+        name="${field}"
+        ${required ? 'required' : ''}>
+
+        <option value="">
+          ${esc(placeholder)}
+        </option>
+
+        ${items.map(item => `
+
+          <option
+            value="${esc(item.id)}"
+
+            ${
+        sameId(
+            item.id,
+            selected
+        )
+            ? 'selected'
+            : ''
+    }>
+
+            ${esc(item.name)}
+
+          </option>
+
+        `).join('')}
+
+      </select>
+
+    </div>
+
+  `;
+
+}
+
+// ========================================
+// NOUVEAU : CHAMPS DES FORMULAIRES
+// ========================================
 
 function fieldFor(field, value = '') {
+
+    // SELECTION D'UNE CATEGORIE
+    // PAR SON NOM
+
+    if (field === 'categoryId') {
+
+        return selectField(
+
+            'categoryId',
+
+            'Catégorie',
+
+            state.categories,
+
+            value,
+
+            'Choisir une catégorie'
+
+        );
+
+    }
+
+    // SELECTION D'UN PROJET
+    // PAR SON NOM
+
+    if (field === 'projectId') {
+
+        return selectField(
+
+            'projectId',
+
+            'Projet',
+
+            state.projects,
+
+            value,
+
+            'Choisir un projet',
+
+            true
+
+        );
+
+    }
+
+    // SELECTION D'UN GROUPE
+    // PAR SON NOM
+
+    if (field === 'groupId') {
+
+        return selectField(
+
+            'groupId',
+
+            'Groupe',
+
+            state.groups,
+
+            value,
+
+            'Choisir un groupe'
+
+        );
+
+    }
 
     const label = {
 
         name: 'Nom',
 
-        description: 'Description',
+        description: 'Description'
 
-        categoryId: 'ID de catégorie',
-
-        projectId: 'ID de projet',
-
-        groupId: 'ID de groupe'
-
-    }[field];
-
+    }[field] || field;
 
     const required =
-
         field === 'name'
-
             ? 'required'
-
             : '';
 
-
     const type =
-
         field === 'description'
-
             ? 'textarea'
-
-            : field.endsWith('Id')
-
-                ? 'number'
-
-                : 'text';
-
+            : 'text';
 
     return `
 
-        <div class="mb-3">
+    <div class="mb-3">
 
-            <label
-                class="form-label"
-                for="field-${field}">
+      <label
+        class="form-label"
+        for="field-${field}">
 
-                ${label}
+        ${esc(label)}
 
-                ${required ? ' *' : ''}
+        ${required ? ' *' : ''}
 
-            </label>
+      </label>
 
-
-            ${
+      ${
         type === 'textarea'
 
             ? `
 
-                        <textarea
-                            class="form-control"
-                            id="field-${field}"
-                            name="${field}"
-                            rows="3">${esc(value)}</textarea>
+            <textarea
+              class="form-control"
+              id="field-${field}"
+              name="${field}"
+              rows="3">
 
-                    `
+              ${esc(value)}
+
+            </textarea>
+
+          `
 
             : `
 
-                        <input
-                            class="form-control"
-                            id="field-${field}"
-                            name="${field}"
-                            type="${type}"
-                            value="${esc(value)}"
-                            ${required}>
+            <input
+              class="form-control"
+              id="field-${field}"
+              name="${field}"
+              type="${type}"
+              value="${esc(value)}"
+              ${required}>
 
-                    `
+          `
+
     }
 
-        </div>
-    `;
+    </div>
+
+  `;
+
 }
 
+// ========================================
+// NOUVEAU : FORMULAIRE PROJECTS
+// GROUPE -> CATEGORIE
+// ========================================
 
-// ==========================================
-// GENERATION D'UN ID
-// ==========================================
+function projectCategoryFields(existing) {
 
-function nextId(kind) {
+    // RECUPERER LA CATEGORIE ACTUELLE
+    // DU PROJET EN MODIFICATION
 
-    return Math.max(
+    const currentCategory =
+        state.categories.find(
 
-        0,
+            category =>
+                sameId(
 
-        ...state[kind].map(
+                    category.id,
 
-            item => Number(item.id) || 0
+                    existing?.categoryId
 
+                )
+
+        );
+
+    // RECUPERER LE GROUPE
+    // DE CETTE CATEGORIE
+
+    const currentGroupId =
+        currentCategory?.groupId ?? '';
+
+    return `
+
+    <div class="mb-3">
+
+      <label
+        class="form-label"
+        for="project-group">
+
+        Groupe
+
+      </label>
+
+      <select
+        class="form-select"
+        id="project-group">
+
+        <option value="">
+          Tous les groupes
+        </option>
+
+        ${state.groups.map(group => `
+
+          <option
+
+            value="${esc(group.id)}"
+
+            ${
+        sameId(
+            group.id,
+            currentGroupId
         )
+            ? 'selected'
+            : ''
+    }>
 
-    ) + 1;
+            ${esc(group.name)}
+
+          </option>
+
+        `).join('')}
+
+      </select>
+
+    </div>
+
+    <div class="mb-3">
+
+      <label
+        class="form-label"
+        for="field-categoryId">
+
+        Catégorie
+
+      </label>
+
+      <select
+        class="form-select"
+        id="field-categoryId"
+        name="categoryId">
+
+        <option value="">
+          Choisir une catégorie
+        </option>
+
+      </select>
+
+    </div>
+
+  `;
+
 }
 
+// ========================================
+// NOUVEAU : FORMULAIRE CATEGORIES
+// AFFICHER LE NOM DU GROUPE
+// ========================================
 
-// ==========================================
-// FORMULAIRE DES TACHES
+function categoryGroupFields(existing) {
+
+    return `
+
+    <div class="mb-3">
+
+      <label
+        class="form-label"
+        for="field-groupId">
+
+        Groupe
+
+      </label>
+
+      <select
+        class="form-select"
+        id="field-groupId"
+        name="groupId">
+
+        <option value="">
+          Choisir un groupe
+        </option>
+
+        ${state.groups.map(group => `
+
+          <option
+
+            value="${esc(group.id)}"
+
+            ${
+        sameId(
+            group.id,
+            existing?.groupId
+        )
+            ? 'selected'
+            : ''
+    }>
+
+            ${esc(group.name)}
+
+          </option>
+
+        `).join('')}
+
+      </select>
+
+    </div>
+
+  `;
+
+}
+
+// ========================================
+// FORMULAIRE TASKS
 // GROUPE -> CATEGORIE -> PROJET
-// ==========================================
+// ========================================
 
 function taskProjectFields(existing) {
 
     const currentProject =
-
         state.projects.find(
 
-            project => sameId(
+            project =>
+                sameId(
 
-                project.id,
+                    project.id,
 
-                existing?.projectId
+                    existing?.projectId
 
-            )
+                )
 
         );
-
 
     const currentCategory =
-
         state.categories.find(
 
-            category => sameId(
+            category =>
+                sameId(
 
-                category.id,
+                    category.id,
 
-                currentProject?.categoryId
+                    currentProject?.categoryId
 
-            )
+                )
 
         );
 
-
     const currentGroupId =
-
         currentCategory?.groupId ?? '';
-
 
     return `
 
-        <div class="mb-3">
+    <div class="mb-3">
 
-            <label
-                class="form-label"
-                for="task-group">
+      <label
+        class="form-label"
+        for="task-group">
 
-                Groupe
+        Groupe
 
-            </label>
+      </label>
 
+      <select
+        class="form-select"
+        id="task-group">
 
-            <select
-                class="form-select"
-                id="task-group">
+        <option value="">
+          Tous les groupes
+        </option>
 
-                <option value="">
+        ${state.groups.map(group => `
 
-                    Tous les groupes
+          <option
 
-                </option>
+            value="${esc(group.id)}"
 
-
-                ${state.groups.map(group => `
-
-                    <option
-                        value="${esc(group.id)}"
-
-                        ${
+            ${
         sameId(
-
             group.id,
-
             currentGroupId
-
         )
-
             ? 'selected'
-
             : ''
-
     }>
 
-                        ${esc(group.name)}
+            ${esc(group.name)}
 
-                    </option>
+          </option>
 
-                `).join('')}
+        `).join('')}
 
-            </select>
+      </select>
 
-        </div>
+    </div>
 
+    <div class="mb-3">
 
-        <div class="mb-3">
+      <label
+        class="form-label"
+        for="task-category">
 
-            <label
-                class="form-label"
-                for="task-category">
+        Catégorie
 
-                Catégorie
+      </label>
 
-            </label>
+      <select
+        class="form-select"
+        id="task-category">
 
+        <option value="">
+          Toutes les catégories
+        </option>
 
-            <select
-                class="form-select"
-                id="task-category">
+      </select>
 
-                <option value="">
+    </div>
 
-                    Toutes les catégories
+    <div class="mb-3">
 
-                </option>
+      <label
+        class="form-label"
+        for="field-projectId">
 
-            </select>
+        Projet *
 
-        </div>
+      </label>
 
+      <select
+        class="form-select"
+        id="field-projectId"
+        name="projectId"
+        required>
 
-        <div class="mb-3">
+        <option value="">
+          Choisir un projet
+        </option>
 
-            <label
-                class="form-label"
-                for="field-projectId">
+      </select>
 
-                Projet *
+    </div>
 
-            </label>
+  `;
 
-
-            <select
-                class="form-select"
-                id="field-projectId"
-                name="projectId"
-                required>
-
-            </select>
-
-        </div>
-    `;
 }
 
+// ========================================
+// NOUVEAU : LOGIQUE DEPENDANTE PROJECTS
+// ========================================
 
-// ==========================================
-// AJOUTER OU MODIFIER UN ELEMENT
-// ==========================================
+function bindProjectCategoryFields(existing) {
 
-async function editItem(kind, id = '') {
+    const groupSelect =
+        document.querySelector('#project-group');
 
-    const info = meta[kind];
+    const categorySelect =
+        document.querySelector('#field-categoryId');
 
+    if (!groupSelect || !categorySelect) {
+        return;
+    }
 
-    const existing = id
+    function refreshCategories(selected = '') {
 
-        ? state[kind].find(
+        // SI UN GROUPE EST CHOISI,
+        // AFFICHER UNIQUEMENT SES CATEGORIES
 
-            item => sameId(
+        const categories =
+            state.categories.filter(
 
-                item.id,
+                category =>
 
-                id
+                    !groupSelect.value ||
+
+                    sameId(
+
+                        category.groupId,
+
+                        groupSelect.value
+
+                    )
+
+            );
+
+        categorySelect.innerHTML = `
+
+      <option value="">
+        Choisir une catégorie
+      </option>
+
+      ${categories.map(category => `
+
+        <option
+          value="${esc(category.id)}">
+
+          ${esc(category.name)}
+
+        </option>
+
+      `).join('')}
+
+    `;
+
+        // CONSERVER LA CATEGORIE ACTUELLE
+        // EN MODE MODIFICATION
+
+        if (
+
+            selected !== '' &&
+
+            selected !== null &&
+
+            selected !== undefined &&
+
+            categories.some(
+
+                category =>
+
+                    sameId(
+                        category.id,
+                        selected
+                    )
 
             )
 
-        )
+        ) {
 
-        : null;
+            categorySelect.value =
+                String(selected);
 
+        }
 
-    document.querySelector('#modal-title').textContent =
+    }
 
-        `${
-            existing ? 'Modifier' : 'Ajouter'
-        } ${info.label.toLowerCase()}`;
+    // INITIALISATION
 
+    refreshCategories(
+        existing?.categoryId ?? ''
+    );
 
-    document.querySelector('#modal-fields').innerHTML =
+    // CHANGEMENT DU GROUPE
 
-        info.fields
+    groupSelect.addEventListener(
 
-            .filter(
+        'change',
 
-                field =>
+        () => {
 
-                    field !== 'id' &&
+            refreshCategories();
 
-                    !(
+        }
 
-                        kind === 'tasks' &&
+    );
 
-                        field === 'projectId'
+}
+
+// ========================================
+// LOGIQUE DEPENDANTE TASKS
+// GROUPE -> CATEGORIE -> PROJET
+// ========================================
+
+function bindTaskProjectFields(existing) {
+
+    const currentProject =
+        state.projects.find(
+
+            project =>
+
+                sameId(
+
+                    project.id,
+
+                    existing?.projectId
+
+                )
+
+        );
+
+    const currentCategory =
+        state.categories.find(
+
+            category =>
+
+                sameId(
+
+                    category.id,
+
+                    currentProject?.categoryId
+
+                )
+
+        );
+
+    const groupSelect =
+        document.querySelector('#task-group');
+
+    const categorySelect =
+        document.querySelector('#task-category');
+
+    const projectSelect =
+        document.querySelector('#field-projectId');
+
+    if (
+
+        !groupSelect ||
+
+        !categorySelect ||
+
+        !projectSelect
+
+    ) {
+
+        return;
+
+    }
+
+    // ====================================
+    // ACTUALISER LES CATEGORIES
+    // ====================================
+
+    function refreshCategories(selected = '') {
+
+        const categories =
+            state.categories.filter(
+
+                category =>
+
+                    !groupSelect.value ||
+
+                    sameId(
+
+                        category.groupId,
+
+                        groupSelect.value
+
+                    )
+
+            );
+
+        categorySelect.innerHTML = `
+
+      <option value="">
+        Toutes les catégories
+      </option>
+
+      ${categories.map(category => `
+
+        <option
+          value="${esc(category.id)}">
+
+          ${esc(category.name)}
+
+        </option>
+
+      `).join('')}
+
+    `;
+
+        if (
+
+            selected !== '' &&
+
+            selected !== null &&
+
+            selected !== undefined &&
+
+            categories.some(
+
+                category =>
+
+                    sameId(
+
+                        category.id,
+
+                        selected
 
                     )
 
             )
 
-            .map(
+        ) {
 
-                field => fieldFor(
+            categorySelect.value =
+                String(selected);
+
+        }
+
+    }
+
+    // ====================================
+    // ACTUALISER LES PROJETS
+    // ====================================
+
+    function refreshProjects(selected = '') {
+
+        const projects =
+            state.projects.filter(project => {
+
+                const category =
+                    state.categories.find(
+
+                        item =>
+
+                            sameId(
+
+                                item.id,
+
+                                project.categoryId
+
+                            )
+
+                    );
+
+                return (
+
+                    (
+
+                        !categorySelect.value ||
+
+                        sameId(
+
+                            project.categoryId,
+
+                            categorySelect.value
+
+                        )
+
+                    )
+
+                    &&
+
+                    (
+
+                        !groupSelect.value ||
+
+                        sameId(
+
+                            category?.groupId,
+
+                            groupSelect.value
+
+                        )
+
+                    )
+
+                );
+
+            });
+
+        projectSelect.innerHTML = `
+
+      <option value="">
+        Choisir un projet
+      </option>
+
+      ${projects.map(project => `
+
+        <option
+          value="${esc(project.id)}">
+
+          ${esc(project.name)}
+
+          ${
+            project.description
+
+                ? ` — ${esc(
+                    project.description.slice(
+                        0,
+                        55
+                    )
+                )}`
+
+                : ''
+
+        }
+
+        </option>
+
+      `).join('')}
+
+    `;
+
+        if (
+
+            selected !== '' &&
+
+            selected !== null &&
+
+            selected !== undefined &&
+
+            projects.some(
+
+                project =>
+
+                    sameId(
+
+                        project.id,
+
+                        selected
+
+                    )
+
+            )
+
+        ) {
+
+            projectSelect.value =
+                String(selected);
+
+        }
+
+    }
+
+    // ====================================
+    // INITIALISATION
+    // ====================================
+
+    refreshCategories(
+
+        currentCategory?.id ?? ''
+
+    );
+
+    refreshProjects(
+
+        existing?.projectId ?? ''
+
+    );
+
+    // ====================================
+    // CHANGEMENT DU GROUPE
+    // ====================================
+
+    groupSelect.addEventListener(
+
+        'change',
+
+        () => {
+
+            refreshCategories();
+
+            refreshProjects();
+
+        }
+
+    );
+
+    // ====================================
+    // CHANGEMENT DE LA CATEGORIE
+    // ====================================
+
+    categorySelect.addEventListener(
+
+        'change',
+
+        () => {
+
+            refreshProjects();
+
+        }
+
+    );
+
+}
+
+// ========================================
+// NOUVEAU : AJOUTER / MODIFIER
+// TASKS / PROJECTS / CATEGORIES
+// ========================================
+
+async function editItem(kind, id = '') {
+
+    const info = meta[kind];
+
+    const existing = id !== ''
+
+        ? state[kind].find(
+
+            item =>
+
+                sameId(
+
+                    item.id,
+
+                    id
+
+                )
+
+        )
+
+        : null;
+
+    // TITRE DU FORMULAIRE
+
+    document.querySelector('#modal-title')
+        .textContent =
+
+        `${
+            existing
+                ? 'Modifier'
+                : 'Ajouter'
+        } ${info.label.toLowerCase()}`;
+
+    // ====================================
+    // CHAMPS NORMAUX
+    // ====================================
+
+    const normalFields =
+
+        info.fields
+
+            .filter(field => {
+
+                // NE PAS AFFICHER L'ID
+
+                if (field === 'id') {
+
+                    return false;
+
+                }
+
+                // POUR TASKS,
+                // LE PROJET EST GERE SEPAREMENT
+
+                if (
+
+                    kind === 'tasks' &&
+
+                    field === 'projectId'
+
+                ) {
+
+                    return false;
+
+                }
+
+                // POUR PROJECTS,
+                // LA CATEGORIE EST GEREE
+                // PAR LE GROUPE
+
+                if (
+
+                    kind === 'projects' &&
+
+                    field === 'categoryId'
+
+                ) {
+
+                    return false;
+
+                }
+
+                // POUR CATEGORIES,
+                // LE GROUPE EST GERE SEPAREMENT
+
+                if (
+
+                    kind === 'categories' &&
+
+                    field === 'groupId'
+
+                ) {
+
+                    return false;
+
+                }
+
+                return true;
+
+            })
+
+            .map(field =>
+
+                fieldFor(
 
                     field,
 
@@ -3617,328 +2597,72 @@ async function editItem(kind, id = '') {
 
             )
 
-            .join('')
+            .join('');
 
-        +
+    // ====================================
+    // CHAMPS SPECIFIQUES
+    // ====================================
 
-        (
+    let relationFields = '';
 
-            kind === 'tasks'
-
-                ? taskProjectFields(existing)
-
-                : ''
-
-        );
-
-
-    // ======================================
-    // FILTRES DU FORMULAIRE DES TACHES
-    // ======================================
+    // TASKS
 
     if (kind === 'tasks') {
 
+        relationFields =
 
-        const currentProject =
+            taskProjectFields(existing);
 
-            state.projects.find(
-
-                project => sameId(
-
-                    project.id,
-
-                    existing?.projectId
-
-                )
-
-            );
-
-
-        const currentCategory =
-
-            state.categories.find(
-
-                category => sameId(
-
-                    category.id,
-
-                    currentProject?.categoryId
-
-                )
-
-            );
-
-
-        const groupSelect =
-
-            document.querySelector('#task-group');
-
-
-        const categorySelect =
-
-            document.querySelector('#task-category');
-
-
-        const projectSelect =
-
-            document.querySelector('#field-projectId');
-
-
-        // ACTUALISER LES CATEGORIES
-
-        const refreshCategories =
-
-            (selected = '') => {
-
-
-                const categories =
-
-                    state.categories.filter(
-
-                        category =>
-
-                            !groupSelect.value ||
-
-                            sameId(
-
-                                category.groupId,
-
-                                groupSelect.value
-
-                            )
-
-                    );
-
-
-                categorySelect.innerHTML = `
-
-                    <option value="">
-
-                        Toutes les catégories
-
-                    </option>
-
-
-                    ${categories.map(category => `
-
-                        <option
-                            value="${esc(category.id)}">
-
-                            ${esc(category.name)}
-
-                        </option>
-
-                    `).join('')}
-
-                `;
-
-
-                if (
-
-                    selected &&
-
-                    categories.some(
-
-                        category => sameId(
-
-                            category.id,
-
-                            selected
-
-                        )
-
-                    )
-
-                ) {
-
-                    categorySelect.value =
-
-                        String(selected);
-
-                }
-            };
-
-
-        // ACTUALISER LES PROJETS
-
-        const refreshProjects =
-
-            (selected = '') => {
-
-
-                const projects =
-
-                    state.projects.filter(project => {
-
-
-                        const category =
-
-                            state.categories.find(
-
-                                item => sameId(
-
-                                    item.id,
-
-                                    project.categoryId
-
-                                )
-
-                            );
-
-
-                        return (
-
-                            (
-
-                                !categorySelect.value ||
-
-                                sameId(
-
-                                    project.categoryId,
-
-                                    categorySelect.value
-
-                                )
-
-                            )
-
-                            &&
-
-                            (
-
-                                !groupSelect.value ||
-
-                                sameId(
-
-                                    category?.groupId,
-
-                                    groupSelect.value
-
-                                )
-
-                            )
-
-                        );
-                    });
-
-
-                projectSelect.innerHTML = `
-
-                    <option value="">
-
-                        Choisir un projet…
-
-                    </option>
-
-
-                    ${projects.map(project => `
-
-                        <option
-                            value="${esc(project.id)}">
-
-                            ${esc(project.name)}
-
-                            ${
-                    project.description
-
-                        ? ` — ${esc(
-
-                            project.description.slice(
-
-                                0,
-
-                                55
-
-                            )
-
-                        )}`
-
-                        : ''
-                }
-
-                        </option>
-
-                    `).join('')}
-
-                `;
-
-
-                if (
-
-                    selected &&
-
-                    projects.some(
-
-                        project => sameId(
-
-                            project.id,
-
-                            selected
-
-                        )
-
-                    )
-
-                ) {
-
-                    projectSelect.value =
-
-                        String(selected);
-
-                }
-            };
-
-
-        refreshCategories(
-
-            existing
-
-                ? String(
-
-                    currentCategory?.id ?? ''
-
-                )
-
-                : ''
-
-        );
-
-
-        refreshProjects(
-
-            existing?.projectId
-
-        );
-
-
-        groupSelect.addEventListener(
-
-            'change',
-
-            () => {
-
-                refreshCategories();
-
-                refreshProjects();
-
-            }
-
-        );
-
-
-        categorySelect.addEventListener(
-
-            'change',
-
-            () => refreshProjects()
-
-        );
     }
 
+    // PROJECTS
 
-    // ======================================
-    // OUVERTURE DU FORMULAIRE
-    // ======================================
+    if (kind === 'projects') {
+
+        relationFields =
+
+            projectCategoryFields(existing);
+
+    }
+
+    // CATEGORIES
+
+    if (kind === 'categories') {
+
+        relationFields =
+
+            categoryGroupFields(existing);
+
+    }
+
+    // AFFICHER LE FORMULAIRE
+
+    document.querySelector('#modal-fields')
+        .innerHTML =
+
+        normalFields +
+
+        relationFields;
+
+    // ====================================
+    // ACTIVER LES LISTES DEPENDANTES
+    // ====================================
+
+    if (kind === 'tasks') {
+
+        bindTaskProjectFields(existing);
+
+    }
+
+    if (kind === 'projects') {
+
+        bindProjectCategoryFields(existing);
+
+    }
+
+    // ====================================
+    // OUVRIR LA FENETRE MODALE
+    // ====================================
 
     const modal =
 
@@ -3948,180 +2672,192 @@ async function editItem(kind, id = '') {
 
         );
 
-
     modal.show();
 
+    // ====================================
+    // ENREGISTRER LES DONNEES
+    // ====================================
 
-    // ======================================
-    // ENREGISTREMENT
-    // ======================================
+    document.querySelector('#item-form')
+        .onsubmit = async event => {
 
-    document.querySelector('#item-form').onsubmit =
+        event.preventDefault();
 
-        async event => {
+        const form =
 
-            event.preventDefault();
+            new FormData(
 
+                event.currentTarget
 
-            const form =
+            );
 
-                new FormData(event.currentTarget);
+        const body = {
 
+            id: existing?.id ?? nextId(kind)
 
-            const body = {
+        };
 
-                id: existing?.id ?? nextId(kind)
+        for (
 
-            };
+            const field of info.fields.filter(
 
+            field => field !== 'id'
 
-            for (
+        )
 
-                const field of info.fields.filter(
+            ) {
 
-                field => field !== 'id'
+            const raw =
 
-            )
-
-                ) {
-
-                const raw = String(
+                String(
 
                     form.get(field) ?? ''
 
                 ).trim();
 
+            // LES ID RESTENT NUMERIQUES
+            // POUR LE BACKEND
 
-                body[field] =
+            body[field] =
 
-                    field.endsWith('Id')
+                field.endsWith('Id')
 
-                        ? (
+                    ? (
 
-                            raw
+                        raw
 
-                                ? Number(raw)
+                            ? Number(raw)
 
-                                : null
+                            : null
 
-                        )
+                    )
 
-                        : (
+                    : (
 
-                            raw || null
+                        raw || null
 
-                        );
-            }
+                    );
 
+        }
 
-            try {
+        try {
 
-                await request(
+            await request(
 
-                    `${info.path}${
+                `${info.path}${
+
+                    existing
+
+                        ? `/${existing.id}`
+
+                        : ''
+
+                }`,
+
+                {
+
+                    method:
+
                         existing
-                            ? `/${existing.id}`
-                            : ''
-                    }`,
-
-                    {
-
-                        method: existing
 
                             ? 'PUT'
 
                             : 'POST',
 
+                    body: JSON.stringify(body)
 
-                        body: JSON.stringify(body)
+                }
 
-                    }
+            );
 
-                );
+            const modalElement =
 
+                document.querySelector('#item-modal');
 
-                const modalElement =
+            await new Promise(resolve => {
 
-                    document.querySelector('#item-modal');
+                modalElement.addEventListener(
 
+                    'hidden.bs.modal',
 
-                await new Promise(resolve => {
+                    resolve,
 
-                    modalElement.addEventListener(
-
-                        'hidden.bs.modal',
-
-                        resolve,
-
-                        { once: true }
-
-                    );
-
-
-                    modal.hide();
-
-                });
-
-
-                toast(
-
-                    `${info.label} enregistré.`
+                    { once: true }
 
                 );
 
+                modal.hide();
 
-                await loadData();
+            });
 
+            toast(
 
-                // La fiche reste ouverte après modification
+                `${info.label} enregistré.`
 
-            } catch (error) {
+            );
 
-                toast(error.message, true);
-            }
-        };
+            await loadData();
+
+        } catch (error) {
+
+            toast(
+
+                error.message,
+
+                true
+
+            );
+
+        }
+
+    };
+
 }
 
-
-// ==========================================
-// SUPPRESSION D'UN ELEMENT
-// ==========================================
+// ========================================
+// SUPPRIMER UN ELEMENT
+// ========================================
 
 async function deleteItem(kind, id) {
 
-    const item = state[kind].find(
+    const item =
 
-        row => sameId(
+        state[kind].find(
 
-            row.id,
+            row =>
 
-            id
+                sameId(
 
-        )
+                    row.id,
 
-    );
+                    id
 
+                )
+
+        );
 
     if (
 
         !confirm(
 
             `Supprimer « ${
-                item?.name || meta[kind].label
+                item?.name ||
+                meta[kind].label
             } » ?`
 
         )
 
-    ) return;
+    ) {
 
+        return;
+
+    }
 
     try {
 
         await request(
 
-            `${meta[kind].path}/${
-                encodeURIComponent(id)
-            }`,
+            `${meta[kind].path}/${encodeURIComponent(id)}`,
 
             {
 
@@ -4131,40 +2867,27 @@ async function deleteItem(kind, id) {
 
         );
 
-
-        // Fermer la fiche si elle est supprimée
-
-        if (
-
-            state.detail &&
-
-            state.detail.kind === kind &&
-
-            sameId(state.detail.id, id)
-
-        ) {
-
-            state.detail = null;
-
-            state.detailHistory = [];
-        }
-
-
         toast('Élément supprimé.');
-
 
         await loadData();
 
     } catch (error) {
 
-        toast(error.message, true);
+        toast(
+
+            error.message,
+
+            true
+
+        );
+
     }
+
 }
 
-
-// ==========================================
+// ========================================
 // SERVICE WORKER
-// ==========================================
+// ========================================
 
 if ('serviceWorker' in navigator) {
 
@@ -4172,19 +2895,21 @@ if ('serviceWorker' in navigator) {
 
         'load',
 
-        () => navigator.serviceWorker
+        () =>
 
-            .register('/service-worker.js')
+            navigator.serviceWorker
 
-            .catch(() => {})
+                .register('/service-worker.js')
+
+                .catch(() => {})
 
     );
+
 }
 
-
-// ==========================================
+// ========================================
 // INSTALLATION PWA
-// ==========================================
+// ========================================
 
 window.addEventListener(
 
@@ -4194,9 +2919,7 @@ window.addEventListener(
 
         event.preventDefault();
 
-
         state.installPrompt = event;
-
 
         document
 
@@ -4205,12 +2928,12 @@ window.addEventListener(
             ?.classList.remove('d-none');
 
     }
+
 );
 
-
-// ==========================================
+// ========================================
 // DEMARRAGE DE L'APPLICATION
-// ==========================================
+// ========================================
 
 if (state.token) {
 
