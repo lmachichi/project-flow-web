@@ -893,6 +893,11 @@ function listSection(kind, items, limit = 100) {
 // STATISTIQUES DE LA PAGE ACCUEIL
 // ==========================================
 
+
+// ==========================================
+// STATISTIQUES DE LA PAGE ACCUEIL
+// ==========================================
+
 function renderHomeStatistics() {
 
     // ----------------------------------------
@@ -901,6 +906,8 @@ function renderHomeStatistics() {
 
     const byProject =
         state.projects.map(project => ({
+
+            id: project.id,
 
             name: project.name,
 
@@ -944,6 +951,8 @@ function renderHomeStatistics() {
                 );
 
             return {
+
+                id: category.id,
 
                 name: category.name,
 
@@ -998,6 +1007,8 @@ function renderHomeStatistics() {
 
             return {
 
+                id: group.id,
+
                 name: group.name,
 
                 tasks: tasks.length,
@@ -1015,7 +1026,7 @@ function renderHomeStatistics() {
     // AFFICHAGE DES STATISTIQUES
     // ----------------------------------------
 
-    const section = (title, rows) => `
+    const section = (title, rows, kind) => `
 
     <section class="mb-4">
 
@@ -1044,7 +1055,24 @@ function renderHomeStatistics() {
 
                     </strong>
 
+                    <div class="item-meta mt-2">
+
+                      ID ${esc(item.id)}
+
+                    </div>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary mt-2"
+                      data-detail="${kind}"
+                      data-id="${esc(item.id)}">
+
+                      Voir les détails →
+
+                    </button>
+
                   </div>
+
 
                   <div class="d-flex flex-wrap gap-2">
 
@@ -1056,26 +1084,36 @@ function renderHomeStatistics() {
 
                     ${
                 item.projects !== undefined
+
                     ? `
+
                               <span class="badge text-bg-success">
 
                                 ${item.projects} projet(s)
 
                               </span>
+
                             `
+
                     : ''
+
             }
 
                     ${
                 item.categories !== undefined
+
                     ? `
+
                               <span class="badge text-bg-warning">
 
                                 ${item.categories} catégorie(s)
 
                               </span>
+
                             `
+
                     : ''
+
             }
 
                   </div>
@@ -1097,6 +1135,7 @@ function renderHomeStatistics() {
             </p>
 
           `
+
     }
 
     </section>
@@ -1121,6 +1160,7 @@ function renderHomeStatistics() {
 
     <div class="row g-3 mb-4">
 
+
       <!-- TOTAL DES TACHES -->
 
       <div class="col-12 col-sm-4">
@@ -1132,11 +1172,15 @@ function renderHomeStatistics() {
             <div class="d-flex align-items-center justify-content-between">
 
               <span class="text-secondary">
+
                 Total des tâches
+
               </span>
 
               <span class="fs-3" aria-hidden="true">
+
                 ✓
+
               </span>
 
             </div>
@@ -1146,6 +1190,15 @@ function renderHomeStatistics() {
               ${state.tasks.length}
 
             </div>
+
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary mt-2"
+              data-nav="tasks">
+
+              Voir les détails →
+
+            </button>
 
           </div>
 
@@ -1165,11 +1218,15 @@ function renderHomeStatistics() {
             <div class="d-flex align-items-center justify-content-between">
 
               <span class="text-secondary">
+
                 Total des projets
+
               </span>
 
               <span class="fs-3" aria-hidden="true">
+
                 ◈
+
               </span>
 
             </div>
@@ -1179,6 +1236,15 @@ function renderHomeStatistics() {
               ${state.projects.length}
 
             </div>
+
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-success mt-2"
+              data-nav="projects">
+
+              Voir les détails →
+
+            </button>
 
           </div>
 
@@ -1198,11 +1264,15 @@ function renderHomeStatistics() {
             <div class="d-flex align-items-center justify-content-between">
 
               <span class="text-secondary">
+
                 Total des catégories
+
               </span>
 
               <span class="fs-3" aria-hidden="true">
+
                 ◇
+
               </span>
 
             </div>
@@ -1213,6 +1283,15 @@ function renderHomeStatistics() {
 
             </div>
 
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-warning mt-2"
+              data-nav="categories">
+
+              Voir les détails →
+
+            </button>
+
           </div>
 
         </div>
@@ -1222,17 +1301,25 @@ function renderHomeStatistics() {
     </div>
 
 
-    <!-- STATISTIQUES DETAILLEES -->
+    <!-- STATISTIQUES PAR PROJET -->
 
-    ${section('Par projet', byProject)}
+    ${section('Par projet', byProject, 'projects')}
 
-    ${section('Par catégorie', byCategory)}
 
-    ${section('Par groupe', byGroup)}
+    <!-- STATISTIQUES PAR CATEGORIE -->
+
+    ${section('Par catégorie', byCategory, 'categories')}
+
+
+    <!-- STATISTIQUES PAR GROUPE -->
+
+    ${section('Par groupe', byGroup, 'groups')}
+
 
   `;
 
 }
+
 
 
 // ==========================================
